@@ -55,26 +55,23 @@ namespace SyndicateMafia.Networking
         }
 
         public bool ServerRegisterPlayer(PlayerRef player, int playerId, int seatIndex,
-            MafiaRole role, MafiaPlayerNetworkObject playerObject)
+            MafiaPlayerNetworkObject playerObject)
         {
             if (!Object.HasStateAuthority || playerId <= 0 || seatIndex < 0 || seatIndex >= 16 ||
-                playerObject == null || role < MafiaRole.Citizen || role > MafiaRole.Detective)
+                playerObject == null)
                 return false;
             if (playerIds.ContainsKey(player) || playerObjects.ContainsKey(playerId) ||
                 seatByPlayer.ContainsValue(seatIndex)) return false;
 
             playerIds.Add(player, playerId);
             playerObjects.Add(playerId, playerObject);
-            serverRoles.Add(playerId, role);
             seatByPlayer.Add(playerId, seatIndex);
             alivePlayers.Add(playerId);
             playerObject.ServerInitializePublicState(playerId, seatIndex);
             if (nightRules == null) nightRules = new NightPhaseRules();
             if (voteRules == null) voteRules = new MafiaVoteRules();
             if (turnRules == null) turnRules = new MafiaTurnRules();
-            nightRules.RegisterPlayer(playerId, role);
             voteRules.RegisterPlayer(playerId, seatIndex);
-            playerObject.ServerSendPrivateRole(role);
             return true;
         }
 
@@ -91,7 +88,8 @@ namespace SyndicateMafia.Networking
                 alivePlayers.Count > settings.MaxPlayers) return false;
             AssignServerRoleDeck();
             GameWinnerValue = 0;
-            StartNight();
+            CurrentPhaseValue = (int)MafiaGamePhase.RoleReveal;
+            PhaseTimer = TickTimer.CreateFromSeconds(Runner, 5);
             return true;
         }
 
@@ -102,6 +100,7 @@ namespace SyndicateMafia.Networking
             orderedIds.Sort((a, b) => seatByPlayer[a].CompareTo(seatByPlayer[b]));
             var deck = MafiaRoleDeckRules.CreateDeck(orderedIds.Count, System.Environment.TickCount);
             nightRules = new NightPhaseRules();
+            nightRules.SetGodfatherAppearsInnocent(settings.GodfatherAppearsInnocentToDetective);
             for (int i = 0; i < orderedIds.Count; i++)
             {
                 int id = orderedIds[i];
@@ -279,6 +278,7 @@ namespace SyndicateMafia.Networking
             if (!Object.HasStateAuthority || !PhaseTimer.Expired(Runner)) return;
             switch (CurrentPhase)
             {
+                case MafiaGamePhase.RoleReveal: StartNight(); break;
                 case MafiaGamePhase.Night: ServerResolveNight(); break;
                 case MafiaGamePhase.IndividualTurns: StartNextIndividualTurn(); break;
                 case MafiaGamePhase.GroupDebate: ServerStartVoting(); break;
