@@ -145,6 +145,7 @@ namespace SyndicateMafia.Client
             GUI.Label(new Rect(x + 18, y + 42, width - 36, 22), "YOUR ROLE  •  " + role, body);
             string selected = selectedPlayerId > 0 ? "Selected seat: " + selectedPlayerId : "Click a seated character to select a target.";
             GUI.Label(new Rect(x + 18, y + 68, width - 36, 20), selected, muted);
+            GUI.Label(new Rect(x + 18, y + 86, width - 36, 16), "MIC LAMPS SHOW POLICY ONLY • AGORA NOT CONNECTED", muted);
 
             float buttonX = x + 18;
             float buttonY = y + 104;
@@ -156,6 +157,17 @@ namespace SyndicateMafia.Client
                     authority.RPC_SubmitNightAction(selectedPlayerId, actionValue);
                 else if (actionValue == 0)
                     GUI.Label(new Rect(buttonX, buttonY + 8, width - 36, 22), "The city sleeps. Wait for dawn.", muted);
+            }
+            else if (authority.CurrentPhase == MafiaGamePhase.Lobby)
+            {
+                if (authority.Object.HasStateAuthority)
+                {
+                    GUI.Label(new Rect(buttonX, buttonY - 18, width - 36, 18), "Players connected: " + networkPlayers.Length + " / " + authorityPrefabLimit(), muted);
+                    if (networkPlayers.Length >= 6 &&
+                        GUI.Button(new Rect(buttonX, buttonY, width - 36, 38), "START MATCH", action))
+                        authority.ServerStartMatch();
+                }
+                else GUI.Label(new Rect(buttonX, buttonY + 8, width - 36, 22), "Waiting for the host to start the match.", muted);
             }
             else if (authority.CurrentPhase == MafiaGamePhase.Voting)
             {
@@ -180,6 +192,8 @@ namespace SyndicateMafia.Client
                 GUI.Label(new Rect(buttonX, buttonY + 8, width - 36, 22), "Follow the phase instructions and wait for your turn.", muted);
             }
         }
+
+        private int authorityPrefabLimit() => 16;
 
         private static int NightActionFor(MafiaRole role)
         {
