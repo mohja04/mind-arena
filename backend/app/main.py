@@ -18,6 +18,10 @@ async def broadcast(code):
     for ws in list(CONNECTIONS.get(code, set())):
         try: await ws.send_json({"type": "state", "state": public_state(code)})
         except Exception: CONNECTIONS.get(code, set()).discard(ws)
+    # Roles are private: refresh each connected player's own card whenever the game state changes.
+    for player_id, ws in list(VOICE_CONNECTIONS.get(code, {}).items()):
+        try: await ws.send_json({"type": "private", "private": private_state(code, player_id)})
+        except Exception: VOICE_CONNECTIONS.get(code, {}).pop(player_id, None)
 
 @app.get("/")
 async def root(): return {"name": "MAFIA ARENA API", "status": "online"}
