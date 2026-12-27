@@ -1,7 +1,7 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from .game import ROOMS, CONNECTIONS, new_room, new_bot_room, join_room, start_room, public_state, private_state, night_action, cast_vote, advance_phase
+from .game import ROOMS, CONNECTIONS, VOICE_CONNECTIONS, new_room, new_bot_room, join_room, start_room, public_state, private_state, night_action, cast_vote, advance_phase
 
 app = FastAPI(title="MAFIA ARENA API", version="2.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
@@ -61,19 +61,39 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str):
         await websocket.close(code=1008); return
     await websocket.accept()
     CONNECTIONS.setdefault(code, set()).add(websocket)
+    VOICE_CONNECTIONS.setdefault(code, {})[player_id] = websocket
+    ROOMS[code]["players"][player_id]["mic_enabled"] = False
     await websocket.send_json({"type": "state", "state": public_state(code)})
     await websocket.send_json({"type": "private", "private": private_state(code, player_id)})
     try:
         while True:
             data = await websocket.receive_json()
             try:
-                if data.get("type") == "night_action":
+                kind = data.get("type")
+                if kind == "night_action":
                     result = night_action(code, player_id, data.get("target_id"))
                     if result: await websocket.send_json({"type": "private_result", "result": result})
                     await broadcast(code)
-                elif data.get("type") == "vote":
+                elif kind == "vote":
                     cast_vote(code, player_id, data.get("target_id")); await broadcast(code)
+                elif kind == "set_mic":
+                    player = ROOMS[code]["players"][player_id]
+                    player["mic_enabled"] = bool(data.get("enabled")) and player["alive"]
+                    await broadcast(code)
+                elif kind == "set_hand":
+                    ROOMS[code]["players"][player_id]["hand_raised"] = bool(data.get("raised"))
+                    await broadcast(code)
+                elif kind == "voice_signal":
+                    recipient = VOICE_CONNECTIONS.get(code, {}).get(data.get("to"))
+                    if recipient:
+                        await recipient.send_json({"type": "voice_signal", "from": player_id, "signal": data.get("signal")})
             except (ValueError, TypeError) as e:
                 await websocket.send_json({"type": "error", "message": str(e)})
     except WebSocketDisconnect:
         CONNECTIONS.get(code, set()).discard(websocket)
+        if VOICE_CONNECTIONS.get(code, {}).get(player_id) is websocket:
+            VOICE_CONNECTIONS[code].pop(player_id, None)
+        if code in ROOMS and player_id in ROOMS[code]["players"]:
+            ROOMS[code]["players"][player_id]["mic_enabled"] = False
+            ROOMS[code]["players"][player_id]["hand_raised"] = False
+            await broadcast(code)
