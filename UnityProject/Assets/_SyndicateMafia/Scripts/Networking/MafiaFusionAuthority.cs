@@ -95,7 +95,18 @@ namespace SyndicateMafia.Networking
                     detectiveObject.ServerSendInvestigationResult(result);
             }
 
-            // Do not broadcast actor/target/action: that would reveal the actor's role.
+            if (action == NightActionType.Assassinate)
+            {
+                // Send coordination only to Syndicate InputAuthorities; never to the public room.
+                foreach (var pair in playerObjects)
+                {
+                    if (serverRoles.TryGetValue(pair.Key, out var teammateRole) &&
+                        (teammateRole == MafiaRole.Mafia || teammateRole == MafiaRole.Godfather))
+                        pair.Value.ServerSendMafiaTeamSelection(actorId, targetPlayerId);
+                }
+            }
+
+            // Never broadcast actor/target/action to all clients: that would reveal the actor's role.
         }
 
         public bool ServerResolveNight()
