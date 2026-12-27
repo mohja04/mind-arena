@@ -63,7 +63,7 @@ namespace SyndicateMafia.Networking
             if (!Object.HasStateAuthority || alivePlayers.Count < 3) return false;
             nightRules.ResetForNextNight();
             CurrentPhaseValue = (int)MafiaGamePhase.Night;
-            PhaseTimer = TickTimer.CreateFromSeconds(Runner, settings != null ? settings.VotingSeconds : 30);
+            PhaseTimer = TickTimer.CreateFromSeconds(Runner, settings != null ? settings.NightSeconds : 30);
             ActiveSpeakerPlayerId = -1;
             NightResolved = false;
             return true;
@@ -95,18 +95,8 @@ namespace SyndicateMafia.Networking
                     detectiveObject.ServerSendInvestigationResult(result);
             }
 
-            RPC_PublicNightActionAccepted(actorId, targetPlayerId, actionValue);
+            // Do not broadcast actor/target/action: that would reveal the actor's role.
         }
-
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_PublicNightActionAccepted(int actorId, int targetId, int actionValue)
-        {
-            // Intentionally publish no secret role and no Detective result.
-            // UI may show neutral "action submitted" feedback; role-specific visuals remain local.
-            PublicNightActionAccepted?.Invoke(actorId, targetId, (NightActionType)actionValue);
-        }
-
-        public event System.Action<int, int, NightActionType> PublicNightActionAccepted;
 
         public bool ServerResolveNight()
         {
