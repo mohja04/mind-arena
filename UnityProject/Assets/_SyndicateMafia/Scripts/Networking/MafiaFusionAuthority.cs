@@ -45,6 +45,24 @@ namespace SyndicateMafia.Networking
 
         public MafiaGamePhase CurrentPhase => (MafiaGamePhase)CurrentPhaseValue;
 
+        public int GetPublicVoteTally(int seatIndex)
+        {
+            switch (seatIndex)
+            {
+                case 0: return VoteTally0; case 1: return VoteTally1;
+                case 2: return VoteTally2; case 3: return VoteTally3;
+                case 4: return VoteTally4; case 5: return VoteTally5;
+                case 6: return VoteTally6; case 7: return VoteTally7;
+                case 8: return VoteTally8; case 9: return VoteTally9;
+                case 10: return VoteTally10; case 11: return VoteTally11;
+                case 12: return VoteTally12; case 13: return VoteTally13;
+                case 14: return VoteTally14; case 15: return VoteTally15;
+                default: return 0;
+            }
+        }
+
+
+
         public override void Spawned()
         {
             if (!Object.HasStateAuthority) return;
