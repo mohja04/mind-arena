@@ -131,6 +131,7 @@ namespace SyndicateMafia.Client.Night
         private void OnSeatSelected(int targetPlayerId)
         {
             if (!nightActive || !hasPrivateRole) return;
+            if (localRole == MafiaRole.Detective && targetPlayerId == localPlayerId) return;
 
             NightActionType type;
             switch (localRole)
@@ -146,7 +147,6 @@ namespace SyndicateMafia.Client.Night
                 default: return;
             }
 
-            if (targetPlayerId == localPlayerId && type == NightActionType.Investigate) return;
             ActionRequested?.Invoke(new MafiaNightAction(localPlayerId, targetPlayerId, type));
             if (type == NightActionType.Investigate)
                 SetInstruction("Investigation submitted. Awaiting secure result...");
