@@ -17,6 +17,9 @@ async def speaking_schedule(code):
         if code not in ROOMS or ROOMS[code]["phase"] != "day": break
         player = ROOMS[code]["players"].get(player_id)
         if not player or not player["alive"]: continue
+        # Reset every participant's published mic state before granting the next speaking slot.
+        for participant in room["players"].values():
+            participant["mic_enabled"] = False
         room["speaker_id"] = player_id
         room["speaker_number"] = index
         room["speaker_deadline"] = time.time() + SPEAKING_SECONDS
@@ -41,6 +44,8 @@ def stop_day_speakers(code):
     if code in ROOMS:
         ROOMS[code]["speaker_id"] = None
         ROOMS[code]["speaker_deadline"] = None
+        for participant in ROOMS[code]["players"].values():
+            participant["mic_enabled"] = False
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 
 class CreateRequest(BaseModel):
