@@ -234,7 +234,7 @@ body{background:#07080b;color:#f6f0e8}
 .council-table{width:270px;height:270px;border:10px solid #765235;background:radial-gradient(ellipse at 38% 30%,#68503b,#241b18 62%,#090b10);box-shadow:0 0 0 4px #17110d,0 22px 65px #000d,inset 0 0 38px #000b}
 .table-emblem{width:68px;height:68px;border-color:#e1b978;background:#211a16;color:#efc77f}
 .council-table b{font-size:18px;color:#f7dfbb}
-.seat{transform:rotate(var(--angle)) translateY(-285px) rotate(calc(0deg - var(--angle))}
+.seat{transform:rotate(var(--angle)) translateY(-285px) rotate(calc(0deg - var(--angle)))}
 .cartoon-avatar{width:88px;height:102px;border-radius:26px 26px 17px 17px;border:2px solid #d5b078;box-shadow:0 10px 32px #000d,0 0 0 4px #111319}
 .portrait-face{filter:saturate(.95) contrast(1.1)}
 .seat-name{font-size:12px;padding:5px 11px;background:#090b10f2;border-color:#c39a5f99}
