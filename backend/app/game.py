@@ -29,7 +29,7 @@ def public_state(code):
         "code": code, "status": room["status"], "phase": room["phase"], "mode": room.get("mode", "rooms"),
         "round": room["round"], "host_id": room["host_id"],
         "players": [{"id": p["id"], "name": p["name"], "alive": p["alive"],
-                     "is_host": p["id"] == room["host_id"], "mic_enabled": p.get("mic_enabled", False), "hand_raised": p.get("hand_raised", False), "revealed_role": p.get("role") if not p["alive"] else None,
+                     "is_host": p["id"] == room["host_id"], "is_bot": p.get("is_bot", False), "mic_enabled": p.get("mic_enabled", False), "hand_raised": p.get("hand_raised", False), "revealed_role": p.get("role") if not p["alive"] else None,
                      "has_acted": p["id"] in (room["night_actions"] if room["phase"] == "night" else room["votes"])}
                     for p in players],
         "alive_count": sum(p["alive"] for p in players),
