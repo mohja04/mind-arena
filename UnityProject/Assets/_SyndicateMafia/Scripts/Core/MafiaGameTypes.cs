@@ -21,11 +21,9 @@ namespace SyndicateMafia.Core
         {
             if (MaxPlayers < 6 || MaxPlayers > 16)
             { error = "Player count must be between 6 and 16."; return false; }
-            if (IndividualTurnSeconds < 10 || IndividualTurnSeconds > 120 ||
-                GroupDebateSeconds < 15 || GroupDebateSeconds > 180 ||
-                VotingSeconds < 10 || VotingSeconds > 120 ||
-                NightSeconds < 10 || NightSeconds > 90)
-            { error = "Phase durations are outside the permitted limits."; return false; }
+            if (IndividualTurnSeconds != 60 || GroupDebateSeconds < 15 || GroupDebateSeconds > 180 ||
+                VotingSeconds < 10 || VotingSeconds > 120 || NightSeconds < 10 || NightSeconds > 90)
+            { error = "Individual speaking turns must be exactly 60 seconds; other phase durations are outside permitted limits."; return false; }
             error = null;
             return true;
         }
