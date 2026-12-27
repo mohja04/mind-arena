@@ -34,6 +34,7 @@ namespace SyndicateMafia.Client
         private string connectionStatus = "NOT CONNECTED";
 
         public bool IsConnected => runner != null && runner.IsRunning;
+        public int MaxPlayers => maxPlayers;
 
         public async void StartHost()
         {
@@ -65,7 +66,7 @@ namespace SyndicateMafia.Client
             var activeScene = SceneManager.GetActiveScene();
             var sceneRef = SceneRef.FromIndex(activeScene.buildIndex);
             var sceneInfo = new NetworkSceneInfo();
-            if (sceneRef.IsValid) sceneInfo.AddSceneRef(sceneRef, LoadSceneMode.Single);
+            if (sceneRef.IsValid) sceneInfo.AddSceneRef(sceneRef, LoadSceneMode.Additive);
 
             StartGameResult result;
             try
