@@ -143,7 +143,7 @@ namespace SyndicateMafia.Networking
             NightResolved = false;
         }
 
-        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_SubmitNightAction(int targetPlayerId, int actionValue, RpcInfo info = default)
         {
             if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Night ||
@@ -214,7 +214,7 @@ namespace SyndicateMafia.Networking
             return true;
         }
 
-        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_CastVote(int targetPlayerId, RpcInfo info = default)
         {
             if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Voting ||
