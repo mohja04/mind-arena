@@ -54,3 +54,19 @@ The Unity migration now includes a transport-independent authoritative night-rul
 3. Add an Agora token endpoint and private Syndicate channel authorization.
 4. Add automated tests for invalid actor, dead target, self-investigation, ally targeting, ties and Doctor protection.
 5. Build and test a real Unity scene with 6–16 clients.
+
+
+## Photon Fusion night adapter
+The optional Fusion adapter sources are guarded by `#if PHOTON_FUSION` so the core rules can be inspected/tested without importing the SDK. After installing Fusion 2, add the `PHOTON_FUSION` scripting define for the relevant Unity build target.
+
+- Add `MafiaFusionAuthority` to a scene `NetworkObject` with State Authority.
+- Add `MafiaPlayerNetworkObject` to each player's spawned `NetworkObject`; ensure each has the correct Input Authority.
+- On the trusted join/role-assignment path, call `ServerRegisterPlayer` on State Authority and send each role only through that player's object.
+- Call `ServerSetSettings` with validated host settings, then `ServerStartNight`.
+- Bind the local player's `MafiaNightPhaseController.ActionRequested` to `RPC_SubmitNightAction`.
+- Bind `MafiaPlayerNetworkObject.InvestigationResultReceived` and `MafiaTeamSelectionReceived` to local-only HUD updates.
+
+The adapter intentionally does not broadcast night actor/action/target to all clients. Mafia teammate target updates are sent only to Syndicate player objects; Detective results and role reveals are targeted to the relevant player's Input Authority.
+
+### Integration caveats
+This is an initial Fusion adapter, not a certified production server. The project still needs a real authenticated player-to-seat mapping, disconnect cleanup, match start/role-deck validation, phase transition handling, authoritative voting/chat, host migration policy, and automated multiplayer tests. Do not expose `ServerRegisterPlayer`, `ServerSetSettings`, or other server methods through client-callable UI. The adapter has not been compiled against your installed Fusion package version in this environment.
