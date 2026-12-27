@@ -15,8 +15,8 @@ def assign_roles(players):
     random.shuffle(ids)
     count = len(ids)
     roles = ["mafia"]
-    if count >= 6: roles.append("doctor")
-    if count >= 5: roles.append("detective")
+    if count >= 5: roles.append("doctor")
+    if count >= 6: roles.append("detective")
     roles += ["citizen"] * (count - len(roles))
     random.shuffle(roles)
     for pid, role in zip(ids, roles): players[pid]["role"] = role
@@ -25,7 +25,7 @@ def public_state(code):
     room = ROOMS[code]
     players = sorted(room["players"].values(), key=lambda p: (not p["alive"], p["joined_at"]))
     return {
-        "code": code, "status": room["status"], "phase": room["phase"],
+        "code": code, "status": room["status"], "phase": room["phase"], "mode": room.get("mode", "rooms"),
         "round": room["round"], "host_id": room["host_id"],
         "players": [{"id": p["id"], "name": p["name"], "alive": p["alive"],
                      "is_host": p["id"] == room["host_id"],
@@ -42,7 +42,7 @@ def new_room(name):
     pid = "p_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=12))
     ROOMS[code] = {"host_id": pid, "players": {pid: {"id": pid, "name": name[:24], "alive": True, "joined_at": time.time()}},
                    "status": "lobby", "phase": "lobby", "round": 1, "night_actions": {}, "votes": {},
-                   "last_event": None, "winner": None}
+                   "last_event": None, "winner": None, "mode": "rooms"}
     CONNECTIONS[code] = set()
     return code, pid
 
@@ -64,8 +64,8 @@ def start_room(code, pid):
     ids = list(room["players"]); random.shuffle(ids)
     count = len(ids)
     roles = ["mafia"]
-    if count >= 6: roles.append("doctor")
-    if count >= 5: roles.append("detective")
+    if count >= 5: roles.append("doctor")
+    if count >= 6: roles.append("detective")
     roles += ["citizen"] * (count - len(roles)); random.shuffle(roles)
     for player_id, role in zip(ids, roles): room["players"][player_id]["role"] = role
     room["status"], room["phase"], room["round"] = "playing", "night", 1
@@ -141,11 +141,55 @@ def resolve_vote(code):
     if room["status"] == "playing":
         room["phase"] = "night"; room["round"] += 1
 
+def new_bot_room(name):
+    code, pid = new_room(name)
+    room = ROOMS[code]
+    room["mode"] = "bot"
+    bot_names = ["ليلى", "آدم", "سارة", "يوسف"]
+    for bot_name in bot_names:
+        bot_id = "bot_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=10))
+        room["players"][bot_id] = {"id": bot_id, "name": bot_name, "alive": True, "joined_at": time.time(), "is_bot": True}
+    ids = list(room["players"])
+    random.shuffle(ids)
+    roles = ["mafia", "doctor", "detective", "citizen", "citizen"]
+    random.shuffle(roles)
+    for player_id, role in zip(ids, roles):
+        room["players"][player_id]["role"] = role
+    room["status"], room["phase"], room["round"] = "playing", "night", 1
+    room["last_event"] = {"ar": "بدأت المواجهة! أربعة خصوم آليين في المدينة. حلّ الليل...", "en": "The match begins! Four AI opponents are in town. Night falls..."}
+    return code, pid
+
+def bot_fill_night(room):
+    alive = [p for p in room["players"].values() if p["alive"]]
+    for bot in alive:
+        if not bot.get("is_bot") or bot.get("role") not in ("mafia", "doctor", "detective"):
+            continue
+        if bot["id"] in room["night_actions"]:
+            continue
+        options = [p for p in alive if p["id"] != bot["id"]]
+        if bot["role"] == "mafia":
+            options = [p for p in options if p.get("role") != "mafia"] or options
+        if options:
+            target = random.choice(options)
+            room["night_actions"][bot["id"]] = target["id"]
+
+def bot_fill_votes(room):
+    alive = [p for p in room["players"].values() if p["alive"]]
+    for bot in alive:
+        if not bot.get("is_bot") or bot["id"] in room["votes"]:
+            continue
+        options = [p for p in alive if p["id"] != bot["id"]]
+        if bot.get("role") == "mafia":
+            options = [p for p in options if p.get("role") != "mafia"] or options
+        if options:
+            room["votes"][bot["id"]] = random.choice(options)["id"]
+
 def advance_phase(code, pid):
     room = ROOMS.get(code)
     if not room: raise ValueError("ROOM_NOT_FOUND")
     if room["host_id"] != pid: raise ValueError("HOST_ONLY")
     if room["phase"] == "night":
+        if room.get("mode") == "bot": bot_fill_night(room)
         required = [p for p in room["players"].values() if p["alive"] and p.get("role") in ("mafia", "doctor", "detective")]
         if any(p["id"] not in room["night_actions"] for p in required): raise ValueError("WAITING_FOR_NIGHT_ACTIONS")
         resolve_night(code)
@@ -153,6 +197,7 @@ def advance_phase(code, pid):
         room["phase"], room["votes"] = "voting", {}
         room["last_event"] = {"ar": "حان وقت التصويت. اختاروا المشتبه به.", "en": "Voting time. Choose your suspect."}
     elif room["phase"] == "voting":
+        if room.get("mode") == "bot": bot_fill_votes(room)
         if any(p["alive"] and p["id"] not in room["votes"] for p in room["players"].values()):
             raise ValueError("WAITING_FOR_VOTES")
         resolve_vote(code)
