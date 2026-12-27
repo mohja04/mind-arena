@@ -4,6 +4,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using SyndicateMafia.Client;
+#if PHOTON_FUSION
+using Photon.Fusion;
+#endif
 
 namespace SyndicateMafia.Editor
 {
@@ -16,6 +19,11 @@ namespace SyndicateMafia.Editor
         {
             Directory.CreateDirectory("Assets/_SyndicateMafia/Scenes");
             Directory.CreateDirectory("Assets/_SyndicateMafia/Materials");
+#if PHOTON_FUSION
+            Directory.CreateDirectory("Assets/_SyndicateMafia/Prefabs");
+            var authorityPrefab = CreateNetworkPrefab("PF_MafiaGameAuthority", "Assets/_SyndicateMafia/Prefabs/PF_MafiaGameAuthority.prefab", true);
+            var playerPrefab = CreateNetworkPrefab("PF_MafiaNetworkPlayer", "Assets/_SyndicateMafia/Prefabs/PF_MafiaNetworkPlayer.prefab", false);
+#endif
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("THE_SYNDICATE_SPEAKEASY");
             var wood = Mat("Mahogany", new Color(0.105f, 0.045f, 0.026f), 0.22f);
@@ -44,6 +52,11 @@ namespace SyndicateMafia.Editor
             hud.transform.SetParent(root.transform);
 #if PHOTON_FUSION
             hud.AddComponent<SyndicateMafia.Client.MafiaFusionHUD>();
+            var bootstrap = root.AddComponent<SyndicateMafia.Client.MafiaFusionRunnerBootstrap>();
+            var bootstrapSerialized = new SerializedObject(bootstrap);
+            bootstrapSerialized.FindProperty("authorityPrefab").objectReferenceValue = authorityPrefab;
+            bootstrapSerialized.FindProperty("playerPrefab").objectReferenceValue = playerPrefab;
+            bootstrapSerialized.ApplyModifiedPropertiesWithoutUndo();
 #else
             hud.AddComponent<MafiaNoirHUD>();
 #endif
@@ -62,6 +75,21 @@ namespace SyndicateMafia.Editor
             AssetDatabase.SaveAssets();
             Debug.Log("The Syndicate Speakeasy scene created at " + ScenePath);
         }
+
+
+#if PHOTON_FUSION
+        private static NetworkObject CreateNetworkPrefab(string objectName, string assetPath, bool isAuthority)
+        {
+            var temporary = new GameObject(objectName);
+            temporary.AddComponent<NetworkObject>();
+            if (isAuthority) temporary.AddComponent<MafiaFusionAuthority>();
+            else temporary.AddComponent<MafiaPlayerNetworkObject>();
+            var prefab = PrefabUtility.SaveAsPrefabAsset(temporary, assetPath);
+            Object.DestroyImmediate(temporary);
+            if (prefab == null) throw new System.InvalidOperationException("Could not create network prefab: " + assetPath);
+            return prefab.GetComponent<NetworkObject>();
+        }
+#endif
 
         private static void BuildShell(Transform root, Material wall, Material wood, Material glass, Material brass, Material stone)
         {
