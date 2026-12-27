@@ -29,11 +29,12 @@ def public_state(code):
         "round": room["round"], "host_id": room["host_id"],
         "players": [{"id": p["id"], "name": p["name"], "alive": p["alive"],
                      "is_host": p["id"] == room["host_id"],
-                     "has_acted": p["id"] in (room["night_actions"] if room["phase"] == "night" else room["votes")}
+                     "has_acted": p["id"] in (room["night_actions"] if room["phase"] == "night" else room["votes"])}
                     for p in players],
         "alive_count": sum(p["alive"] for p in players),
         "night_action_count": len(room["night_actions"]), "vote_count": len(room["votes"]),
         "last_event": room.get("last_event"), "winner": room.get("winner"),
+        "revealed_roles": ({pid: p.get("role") for pid, p in room["players"].items()} if room["status"] == "finished" else None),
     }
 
 def new_room(name):
