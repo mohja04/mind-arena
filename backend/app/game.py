@@ -40,6 +40,8 @@ def public_state(code):
         "alive_count": sum(p["alive"] for p in players),
         "night_action_count": len(room["night_actions"]), "vote_count": len(room["votes"]),
         "last_event": room.get("last_event"), "winner": room.get("winner"),
+        "discussion": room.get("discussion", []),
+        "vote_counts": {target: sum(1 for choice in room.get("votes", {}).values() if choice == target) for target in room["players"]},
         "revealed_roles": ({pid: p.get("role") for pid, p in room["players"].items()} if room["status"] == "finished" else None),
     }
 
@@ -48,7 +50,7 @@ def new_room(name):
     pid = "p_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=12))
     ROOMS[code] = {"host_id": pid, "players": {pid: {"id": pid, "name": name[:24], "alive": True, "joined_at": time.time(), "mic_enabled": False, "hand_raised": False, "silenced_round": None}},
                    "status": "lobby", "phase": "lobby", "round": 1, "night_actions": {}, "votes": {},
-                   "last_event": None, "winner": None, "mode": "rooms", "speaker_id": None, "speaker_deadline": None, "speaker_number": 0, "speaker_total": 0}
+                   "last_event": None, "winner": None, "discussion": [], "mode": "rooms", "speaker_id": None, "speaker_deadline": None, "speaker_number": 0, "speaker_total": 0}
     CONNECTIONS[code] = set()
     return code, pid
 
@@ -125,6 +127,20 @@ def resolve_night(code):
     room["night_actions"] = {}
     check_winner(room)
     if room["status"] == "playing": room["phase"] = "day"
+        if room.get("mode") == "bot":
+            bots = [p for p in room["players"].values() if p.get("is_bot") and p["alive"]]
+            names = [p["name"] for p in room["players"].values() if p["alive"] and not p.get("is_bot")]
+            room["discussion"] = []
+            lines = [
+                "أنا مواطن صالح، وبصراحة عندي شك في {target}. تصرفاته مش مريحة.",
+                "أنا مش مقتنع بكلام {target}، خلينا نسمع تبريره قبل التصويت.",
+                "ما عندي دليل قاطع، لكن تصويتي المبدئي على {target}.",
+                "خلينا نركز: مين استفاد من اللي صار بالليل؟ أنا أراقب {target}."
+            ]
+            for i, bot in enumerate(bots):
+                options = [n for n in names if n != bot["name"]] or names
+                target_name = random.choice(options) if options else "أحد اللاعبين"
+                room["discussion"].append({"player": bot["name"], "text": lines[i % len(lines)].format(target=target_name)})
 
 def cast_vote(code, pid, target_id):
     room = ROOMS.get(code)
@@ -132,7 +148,6 @@ def cast_vote(code, pid, target_id):
     actor, target = room["players"].get(pid), room["players"].get(target_id)
     if not actor or not actor["alive"]: raise ValueError("PLAYER_NOT_ALIVE")
     if not target or not target["alive"] or pid == target_id: raise ValueError("INVALID_TARGET")
-    if pid in room["votes"]: raise ValueError("ALREADY_VOTED")
     room["votes"][pid] = target_id
 
 def resolve_vote(code):
@@ -145,7 +160,9 @@ def resolve_vote(code):
         if len(leaders) == 1:
             victim = leaders[0]; room["players"][victim]["alive"] = False
             name = room["players"][victim]["name"]
-            room["last_event"] = {"ar": f"صوّتت المدينة لإقصاء {name}.", "en": f"The city voted to eliminate {name}."}
+            role = room["players"][victim].get("role", "citizen")
+            role_ar = {"mafia":"مافيا","doctor":"طبيب","detective":"محقق","witch":"ساحرة","citizen":"مواطن"}
+            room["last_event"] = {"ar": f"أُقصي {name} بعد التصويت، وكُشفت بطاقته: {role_ar.get(role, role)}.", "en": f"{name} was eliminated. Their card revealed: {role.title()}."}
         else:
             room["last_event"] = {"ar": "تعادل التصويت! لم يُقصَ أحد.", "en": "The vote is tied. Nobody was eliminated."}
     room["votes"] = {}
@@ -207,6 +224,7 @@ def advance_phase(code, pid):
         resolve_night(code)
     elif room["phase"] == "day":
         room["phase"], room["votes"] = "voting", {}
+        if room.get("mode") == "bot": bot_fill_votes(room)
         room["last_event"] = {"ar": "حان وقت التصويت. اختاروا المشتبه به.", "en": "Voting time. Choose your suspect."}
     elif room["phase"] == "voting":
         if room.get("mode") == "bot": bot_fill_votes(room)
