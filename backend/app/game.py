@@ -28,8 +28,10 @@ def public_state(code):
     return {
         "code": code, "status": room["status"], "phase": room["phase"], "mode": room.get("mode", "rooms"),
         "round": room["round"], "host_id": room["host_id"],
+        "speaker_id": room.get("speaker_id"), "speaker_deadline": room.get("speaker_deadline"),
+        "speaker_number": room.get("speaker_number", 0), "speaker_total": room.get("speaker_total", 0),
         "players": [{"id": p["id"], "name": p["name"], "alive": p["alive"],
-                     "is_host": p["id"] == room["host_id"], "is_bot": p.get("is_bot", False), "mic_enabled": p.get("mic_enabled", False), "hand_raised": p.get("hand_raised", False), "revealed_role": p.get("role") if not p["alive"] else None,
+                     "is_host": p["id"] == room["host_id"], "is_bot": p.get("is_bot", False), "mic_enabled": bool(p["alive"] and room.get("speaker_id") == p["id"]), "hand_raised": p.get("hand_raised", False), "revealed_role": p.get("role") if not p["alive"] else None,
                      "has_acted": p["id"] in (room["night_actions"] if room["phase"] == "night" else room["votes"])}
                     for p in players],
         "alive_count": sum(p["alive"] for p in players),
@@ -43,7 +45,7 @@ def new_room(name):
     pid = "p_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=12))
     ROOMS[code] = {"host_id": pid, "players": {pid: {"id": pid, "name": name[:24], "alive": True, "joined_at": time.time(), "mic_enabled": False, "hand_raised": False}},
                    "status": "lobby", "phase": "lobby", "round": 1, "night_actions": {}, "votes": {},
-                   "last_event": None, "winner": None, "mode": "rooms"}
+                   "last_event": None, "winner": None, "mode": "rooms", "speaker_id": None, "speaker_deadline": None, "speaker_number": 0, "speaker_total": 0}
     CONNECTIONS[code] = set()
     return code, pid
 
