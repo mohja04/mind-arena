@@ -7,7 +7,7 @@ This folder is a Unity 2022.3 LTS project target. Open the `UnityProject` folder
 2. Let Package Manager resolve URP, TextMeshPro and UGUI.
 3. In Unity choose **Syndicate Mafia → Build Speakeasy Scene**.
 4. Open `Assets/_SyndicateMafia/Scenes/Scene_SpeakeasyMain.unity` and press Play.
-5. The builder creates persistent materials, the speakeasy shell, open entrance passage, two window apertures, circular oak table, dossier/whiskey/ashtray props, chandelier, lighting, first-person seated camera, and 16 seats with mobster mannequins, nameplates, mic lamps and selection rings.
+5. The builder creates and activates a URP 14 pipeline asset, cinematic global volume profile, persistent materials, speakeasy shell, open entrance passage, two window apertures, circular oak table, dossier/whiskey/ashtray props, chandelier, lighting, first-person seated camera, and 16 seats with mobster mannequins, nameplates, mic lamps and selection rings.
 6. Without Photon Fusion, the HUD is marked **LOCAL SCENE PREVIEW • NETWORK NOT CONNECTED**. It demonstrates a local role reveal, phase progression, 60-second speaking turns and clickable seat selection only.
 7. With Fusion installed and `PHOTON_FUSION` defined, the builder also creates network authority/player prefabs, assigns them to the Fusion host/client connection bootstrap, and uses a Fusion-backed HUD.
 8. Run **Syndicate Mafia → Run Core Rules Smoke Tests** to check role counts, night actions, Doctor protection, Detective scan limits, voting, turn order and exact 60-second settings.
