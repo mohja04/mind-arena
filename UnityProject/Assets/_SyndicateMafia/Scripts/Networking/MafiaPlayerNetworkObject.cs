@@ -5,39 +5,40 @@ using UnityEngine;
 
 namespace SyndicateMafia.Networking
 {
-    /// <summary>
-    /// Attach to each player's Fusion NetworkObject. The State Authority invokes private
-    /// RPCs on the specific player's object, so role data is delivered only to its InputAuthority.
-    /// </summary>
+    /// <summary>Public seat state plus private, targeted server-to-owner messages.</summary>
     public sealed class MafiaPlayerNetworkObject : NetworkBehaviour
     {
         [Networked] public int PublicPlayerId { get; set; }
         [Networked] public int PublicSeatIndex { get; set; }
         [Networked] public NetworkBool IsAlive { get; set; }
 
-        // Local-only; set only by the targeted role RPC below.
         public bool HasPrivateRole { get; private set; }
         public MafiaRole PrivateRole { get; private set; }
 
-        public void ServerSendPrivateRole(MafiaRole role)
+        public void ServerInitializePublicState(int playerId, int seatIndex)
         {
             if (!Object.HasStateAuthority) return;
-            RPC_ReceivePrivateRole((int)role);
+            PublicPlayerId = playerId;
+            PublicSeatIndex = seatIndex;
+            IsAlive = true;
+        }
+
+        public void ServerSendPrivateRole(MafiaRole role)
+        {
+            if (Object.HasStateAuthority) RPC_ReceivePrivateRole((int)role);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
         private void RPC_ReceivePrivateRole(int roleValue)
         {
-            if (roleValue < (int)MafiaRole.Citizen || roleValue > (int)MafiaRole.Detective)
-                return;
+            if (roleValue < (int)MafiaRole.Citizen || roleValue > (int)MafiaRole.Detective) return;
             PrivateRole = (MafiaRole)roleValue;
             HasPrivateRole = true;
         }
 
         public void ServerSendInvestigationResult(bool isSyndicate)
         {
-            if (!Object.HasStateAuthority) return;
-            RPC_ReceiveInvestigationResult(isSyndicate);
+            if (Object.HasStateAuthority) RPC_ReceiveInvestigationResult(isSyndicate);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
@@ -54,8 +55,7 @@ namespace SyndicateMafia.Networking
 
         public void ServerSendMafiaTeamSelection(int actorId, int targetId)
         {
-            if (!Object.HasStateAuthority) return;
-            RPC_ReceiveMafiaTeamSelection(actorId, targetId);
+            if (Object.HasStateAuthority) RPC_ReceiveMafiaTeamSelection(actorId, targetId);
         }
 
         public event System.Action<bool> InvestigationResultReceived;
