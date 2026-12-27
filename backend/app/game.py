@@ -202,7 +202,7 @@ def advance_phase(code, pid):
     if room["host_id"] != pid: raise ValueError("HOST_ONLY")
     if room["phase"] == "night":
         if room.get("mode") == "bot": bot_fill_night(room)
-        required = [p for p in room["players"].values() if p["alive"] and p.get("role") in ("mafia", "doctor", "detective")]
+        required = [p for p in room["players"].values() if p["alive"] and p.get("role") in ("mafia", "doctor", "detective", "witch")]
         if any(p["id"] not in room["night_actions"] for p in required): raise ValueError("WAITING_FOR_NIGHT_ACTIONS")
         resolve_night(code)
     elif room["phase"] == "day":
