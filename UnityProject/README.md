@@ -1,72 +1,44 @@
 # The Syndicate: Mafia Noir — Unity migration
 
-This folder is the **Unity migration target**. The existing React/FastAPI application is intentionally preserved on `main`; this work lives on the `unity-mafia-noir` branch so the currently deployed web app is not broken during migration.
+This branch is the separate Unity migration target. The existing React/FastAPI browser game remains preserved on `main` and at https://mind-arena-frontend.onrender.com/.
 
-## Target
-- Unity 2022.3 LTS (URP)
-- Photon Fusion 2: authoritative match state, RPC validation and replicated timers
-- Agora RTC: voice transport; the server must issue short-lived, role-scoped tokens
-- 6–16 seats; server-owned roles and actions
+## Target stack
+- Unity 2022.3 LTS + URP
+- Photon Fusion 2 for authoritative room/game state
+- Agora RTC for voice transport, with a trusted token service
+- 6–16 player rooms
 
-## Important integration boundary
-Photon Fusion and Agora are commercial SDKs. They are not bundled in this repository and require packages from their official distribution channels plus project-specific App IDs, keys and server-side token generation. Do not put Agora App Certificates, Photon secrets or server credentials in a Unity client.
-
-## Current migration status
-This is the new Unity project foundation, not yet a playable production build. The existing browser game remains available at https://mind-arena-frontend.onrender.com/ while the Unity implementation is built and tested separately.
+## Current implementation
+- Core role/phase/settings models.
+- Server-only night rules: Mafia/Godfather assassination voting, Doctor protection, one Detective scan per night, tie handling.
+- Fusion authority adapter: authenticated sender mapping from Fusion `RpcInfo.Source`, targeted private role/result delivery, public alive state, seat registration, phase timers, and role-safe Mafia coordination.
+- Server-only voting rules: living voters only, living targets only, no self-vote, optional skip, vote changes replace the prior ballot, public aggregate seat tally only, tie/skip means no elimination.
+- Authoritative phase loop: night → individual seat-ordered 60-second/configured turns → group debate → voting → next night; victory checked after each elimination.
+- Voice authorization decision helper: one active speaker during individual turns, all living players during debate/voting, Syndicate-only during night. This helper is not a substitute for Agora server-side publish authorization.
 
 ## Setup
-1. Install Unity 2022.3 LTS with the Universal Render Pipeline module.
-2. Create/open a Unity project in this folder (Unity Hub: Add > select this folder).
-3. Install Photon Fusion 2 using the official Photon instructions and import the Agora Unity SDK using Agora's official distribution.
-4. Configure Fusion App ID in the local Unity editor only. Configure Agora token issuance on a trusted backend; never ship the App Certificate.
-5. Create the scene and prefabs using `Assets/_SyndicateMafia/Docs/SCENE_SETUP.md`.
-6. Run the offline core tests before connecting multiplayer services.
+1. Install Unity 2022.3 LTS with URP.
+2. Open this folder as a Unity project.
+3. Install Photon Fusion 2 and Agora Unity SDK from their official distributions.
+4. Add scripting define `PHOTON_FUSION` after Fusion installation.
+5. Configure Fusion App ID locally. Never commit app secrets or Agora App Certificate.
+6. Build the scene/prefabs using `Assets/_SyndicateMafia/Docs/SCENE_SETUP.md`.
 
-## Security rules
-- Never replicate secret roles in a public Networked property.
-- Validate every night action, vote and chat submission on State Authority.
-- A client-side mute is UX only. Actual voice authorization requires trusted token/channel policy and server-side enforcement; Agora client mute calls alone are not anti-cheat.
-- Do not expose the mafia channel name or join credentials to non-mafia clients.
-- The detective receives only the investigation result, not the target's role.
+## Critical security requirements
+- Keep secret roles and individual ballots in State Authority memory only.
+- Never accept a voter/actor ID from client payload; derive identity from Fusion RPC source.
+- Send role and Detective results only to the relevant player's Input Authority.
+- Replicate only aggregate vote totals, not voter-to-target ballots.
+- Do not treat a client-side mute as security. Agora publish permissions must be enforced by short-lived server-issued tokens and a trusted backend. Reissue/expire permissions on every turn/phase transition.
+- Never expose server registration, role assignment or settings mutation to client UI.
 
-## Migration sequence
-1. Core game types, phase model and rules.
-2. Authoritative Fusion state machine and private role delivery.
-3. Agora token service and role/turn voice policy.
-4. Night actions, voting, chat validation.
-5. Speakeasy scene, seat markers, avatars, HUD and role-card visuals.
-6. Multi-device tests (6, 8, 12 and 16 players), disconnect/reconnect and hostile-client tests.
+## Remaining production gates
+- Trusted identity/authentication and server-owned role-deck assignment (including validated role counts).
+- Disconnect/reconnect cleanup, late-join policy, host migration and anti-cheat review.
+- Agora token issuance, private Syndicate channel, enforced per-turn publish permissions and spatial audio.
+- Unity scene/prefabs, cinematic speakeasy environment, avatars, role cards, HUD and all action UI.
+- Automated unit tests and real 6/8/12/16-client tests, including malicious RPCs and network interruption.
+- Compile against the exact installed Fusion/Agora SDK versions and test on target devices.
 
-
-## Night-phase implementation status
-The Unity migration now includes a transport-independent authoritative night-rules service and a world-space seat marker component. These are foundations for the Fusion adapter, not substitutes for it. The service must run on State Authority/dedicated server; never instantiate it as the source of truth on an ordinary client.
-
-### Security contract
-- Secret roles remain in server memory only.
-- Broadcast public seat state only (seat, display name, alive/dead).
-- Send the Detective's alignment result only to that Detective via a targeted server RPC.
-- Agora credentials/tokens must be minted by a trusted backend and scoped to the intended channel/UID.
-- A client-side mute is only a UX safeguard. Enforce publish permissions with server-issued Agora tokens and server-side channel policy.
-
-### Next integration gates
-1. Wire `NightPhaseRules` behind Fusion State Authority RPC handlers.
-2. Add targeted role reveal and Detective-result RPCs.
-3. Add an Agora token endpoint and private Syndicate channel authorization.
-4. Add automated tests for invalid actor, dead target, self-investigation, ally targeting, ties and Doctor protection.
-5. Build and test a real Unity scene with 6–16 clients.
-
-
-## Photon Fusion night adapter
-The optional Fusion adapter sources are guarded by `#if PHOTON_FUSION` so the core rules can be inspected/tested without importing the SDK. After installing Fusion 2, add the `PHOTON_FUSION` scripting define for the relevant Unity build target.
-
-- Add `MafiaFusionAuthority` to a scene `NetworkObject` with State Authority.
-- Add `MafiaPlayerNetworkObject` to each player's spawned `NetworkObject`; ensure each has the correct Input Authority.
-- On the trusted join/role-assignment path, call `ServerRegisterPlayer` on State Authority and send each role only through that player's object.
-- Call `ServerSetSettings` with validated host settings, then `ServerStartNight`.
-- Bind the local player's `MafiaNightPhaseController.ActionRequested` to `RPC_SubmitNightAction`.
-- Bind `MafiaPlayerNetworkObject.InvestigationResultReceived` and `MafiaTeamSelectionReceived` to local-only HUD updates.
-
-The adapter intentionally does not broadcast night actor/action/target to all clients. Mafia teammate target updates are sent only to Syndicate player objects; Detective results and role reveals are targeted to the relevant player's Input Authority.
-
-### Integration caveats
-This is an initial Fusion adapter, not a certified production server. The project still needs a real authenticated player-to-seat mapping, disconnect cleanup, match start/role-deck validation, phase transition handling, authoritative voting/chat, host migration policy, and automated multiplayer tests. Do not expose `ServerRegisterPlayer`, `ServerSetSettings`, or other server methods through client-callable UI. The adapter has not been compiled against your installed Fusion package version in this environment.
+## Important status
+The C# core and adapter sources have been committed to this branch, but no Unity Editor build or multiplayer runtime test has been performed in this environment. Therefore this is an implementation foundation, not a verified playable or production-ready game. The existing Render React app is not replaced by this branch.
