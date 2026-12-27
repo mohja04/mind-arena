@@ -1,7 +1,7 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from .game import ROOMS, CONNECTIONS, new_room, join_room, start_room, public_state, private_state, night_action, cast_vote, advance_phase
+from .game import ROOMS, CONNECTIONS, new_room, new_bot_room, join_room, start_room, public_state, private_state, night_action, cast_vote, advance_phase
 
 app = FastAPI(title="MAFIA ARENA API", version="2.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
@@ -23,6 +23,11 @@ async def broadcast(code):
 async def root(): return {"name": "MAFIA ARENA API", "status": "online"}
 @app.get("/api/health")
 async def health(): return {"status": "ok", "service": "MAFIA ARENA"}
+@app.post("/api/rooms/bot")
+async def create_bot_game(body: CreateRequest):
+    code, pid = new_bot_room(body.name.strip())
+    return {"code": code, "player_id": pid, "state": public_state(code)}
+
 @app.post("/api/rooms")
 async def create_room(body: CreateRequest):
     code, pid = new_room(body.name.strip())
