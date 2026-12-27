@@ -92,3 +92,51 @@ button:focus-visible,input:focus-visible{outline:2px solid #e2b36c;outline-offse
 .mode-note{margin-top:14px;padding:12px 14px;background:rgba(10,10,14,.72);border-inline-start:2px solid #bd8b51;color:#c8b9a9;font-size:12px;line-height:1.8;border-radius:5px}
 .mode-hint{display:block;margin-top:12px;color:#aa9a89;font-size:10px}
 @media(max-width:560px){.app{background-attachment:scroll}.mode-card{min-height:92px;padding:13px}.mode-card b{font-size:14px}.mode-card small{font-size:10px}}
+
+/* Grand council, character seats, voice controls and animated card dealing */
+.game{max-width:1320px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.council-wrap{padding:22px 20px 16px;border:1px solid rgba(198,153,100,.34);border-radius:18px;background:linear-gradient(150deg,rgba(9,11,16,.93),rgba(22,16,15,.92));box-shadow:0 24px 70px #0009;overflow:hidden}
+.council-heading{display:flex;align-items:center;justify-content:space-between;max-width:900px;margin:0 auto 8px}
+.council-heading small{font:700 10px "Space Grotesk";letter-spacing:3px;color:#d5a66b}
+.council-heading h2{margin:5px 0 0;font-size:22px}
+.council-live{display:flex;align-items:center;gap:8px;font:10px "Space Grotesk";letter-spacing:2px;color:#e6c99d}
+.council-live i{width:8px;height:8px;border-radius:50%;background:#d64b45;box-shadow:0 0 12px #e14e48}
+.council-stage{width:100%;overflow-x:auto;overflow-y:hidden;display:flex;justify-content:center;padding:8px 12px 0}
+.council{position:relative;width:660px;height:610px;min-width:660px;flex:none}
+.council:before{content:"";position:absolute;left:50%;top:50%;width:530px;height:530px;transform:translate(-50%,-50%);border:1px solid rgba(190,151,101,.15);border-radius:50%;box-shadow:0 0 0 18px rgba(189,145,91,.025),0 0 65px rgba(0,0,0,.5)}
+.council-table{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:240px;height:240px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;background:radial-gradient(ellipse at 40% 35%,#44332a,#211a17 58%,#100f11 100%);border:9px solid #61432d;box-shadow:0 0 0 4px #171211,0 18px 45px #000b,inset 0 0 28px #0009;color:#e9d0aa}
+.table-emblem{width:58px;height:58px;display:grid;place-items:center;border:1px solid #b58b57;border-radius:50%;color:#e0b678;background:#211a17}
+.council-table b{font-size:16px;letter-spacing:2px}.council-table small{font:9px "Space Grotesk";letter-spacing:2px;color:#a58b6c}.council-table span{font-size:10px;color:#d4a96e}
+.seat{position:absolute;z-index:2;left:50%;top:50%;width:112px;min-height:108px;display:flex;align-items:center;flex-direction:column;gap:4px;transform:rotate(var(--angle)) translateY(-260px) rotate(calc(var(--angle)*-1));transform-origin:center}
+.cartoon-avatar{position:relative;width:58px;height:65px;display:grid;place-items:center;border-radius:19px 19px 14px 14px;background:linear-gradient(145deg,#49382e,#1a2027);border:2px solid #b88d5b;box-shadow:0 7px 18px #0009;overflow:hidden}
+.citizen-face{font-size:42px;line-height:1;filter:drop-shadow(0 2px 2px #0008)}
+.seat-name{max-width:118px;padding:3px 8px;border-radius:20px;background:rgba(8,9,12,.94);border:1px solid rgba(201,160,105,.4);font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f3e6d5}
+.seat-status{min-width:28px;height:20px;display:flex;align-items:center;justify-content:center;gap:5px;padding:2px 6px;border-radius:20px;background:#101216ef;color:#bcb4a9;border:1px solid #ffffff20}
+.seat-status svg{color:#d3b17f}.seat-status .raised-hand{color:#f5cb69;fill:#f5cb69}
+.seat-dead{opacity:.75}.seat-dead .cartoon-avatar{filter:grayscale(.7)}
+.seat-mafia{opacity:1}.seat-mafia .cartoon-avatar{filter:none;border-color:#b8493e;box-shadow:0 0 22px #9d302c88}
+.mafia-avatar{background:linear-gradient(140deg,#1b1716,#07080b);border:2px solid #9b3d35;overflow:hidden}
+.leather-hood{position:absolute;top:0;left:6px;width:44px;height:49px;border-radius:23px 23px 12px 12px;background:linear-gradient(120deg,#3a2923,#090a0c 70%);border:2px solid #624333;box-shadow:inset 0 0 10px #000}
+.mafia-face{position:absolute;top:17px;left:19px;width:22px;height:25px;border-radius:45% 45% 40% 40%;display:grid;place-items:center;background:#ad805c;color:#17100d;font-size:13px;box-shadow:0 0 0 3px #211816}
+.leather-coat{position:absolute;bottom:-16px;left:1px;width:56px;height:31px;border-radius:18px 18px 0 0;background:linear-gradient(90deg,#100f10,#4a3027,#0b0c0f);border-top:2px solid #75503b}
+.eliminated-avatar{opacity:.5}
+.council-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;padding:10px 0 3px;color:#b6a895;font-size:10px}
+.council-legend>span{display:flex;align-items:center;gap:5px}.council-legend svg{color:#d4ad78}.legend-hood{width:12px;height:13px;border-radius:7px 7px 2px 2px;background:#35251f;border:1px solid #9b5746}
+.voice-footnote{display:flex;justify-content:center;align-items:center;gap:7px;margin:10px auto 0;max-width:900px;color:#93897d;font-size:10px;line-height:1.7;text-align:center}
+.game-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px}
+.game-tools button{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 11px;border:1px solid rgba(211,174,128,.28);border-radius:9px;background:rgba(12,13,17,.83);color:#e9ddce;font-size:11px;cursor:pointer}
+.game-tools button:hover,.game-tools button.tool-on{border-color:#c69b65;background:#39281e;color:#f5d7a5}
+.game-tools button.tool-off{color:#d99c94}
+.deal-overlay{position:fixed;z-index:50;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:rgba(3,4,7,.91);backdrop-filter:blur(12px);animation:dealFade .3s ease}
+.deal-caption{font:700 14px "Space Grotesk";letter-spacing:3px;color:#e3bd83;text-align:center}
+.deal-deck{height:130px;display:flex;align-items:center;justify-content:center}
+.deal-deck span{width:76px;height:108px;margin-left:-38px;display:grid;place-items:center;border-radius:9px;border:2px solid #c59b66;background:linear-gradient(145deg,#30211d,#0b0d12);color:#c69b65;font-size:30px;box-shadow:0 15px 35px #000b;animation:cardDeal .85s cubic-bezier(.2,.8,.2,1) both}
+.deal-deck span:nth-child(1){animation-delay:.08s}.deal-deck span:nth-child(2){animation-delay:.22s}.deal-deck span:nth-child(3){animation-delay:.36s}.deal-deck span:nth-child(4){animation-delay:.5s}
+.deal-personal-card{width:205px;height:265px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px;border-radius:13px;border:2px solid #d4ac72;background:radial-gradient(ellipse at 50% 30%,#493127,#101116 78%);box-shadow:0 0 45px #b27c4544;animation:personalReveal 1s .75s both;color:#e9c58d}
+.deal-personal-card svg{width:45px;height:45px}.deal-personal-card b{font-size:14px}.deal-personal-card small{font-size:10px;color:#b8a48a}
+@keyframes cardDeal{0%{opacity:0;transform:translate(0,-240px) rotate(-30deg) scale(.6)}65%{opacity:1;transform:translate(0,12px) rotate(8deg) scale(1.04)}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}}
+@keyframes personalReveal{0%{opacity:0;transform:translateY(90px) rotateY(90deg) scale(.6)}100%{opacity:1;transform:translateY(0) rotateY(0) scale(1)}}
+@keyframes dealFade{from{opacity:0}to{opacity:1}}
+@media(max-width:760px){.gamehead{align-items:flex-start;gap:12px;flex-direction:column}.game-tools{justify-content:flex-start}.council-wrap{padding:17px 9px}.council{transform:scale(.82);transform-origin:top center;margin-bottom:-105px}.council-stage{justify-content:flex-start}.council-heading{padding:0 8px}.council-legend{gap:10px;font-size:9px}}
+@media(max-width:480px){.game-tools button{font-size:10px;padding:8px}.council{transform:scale(.67);margin-bottom:-190px}.council-stage{justify-content:flex-start}.council-heading h2{font-size:18px}}
