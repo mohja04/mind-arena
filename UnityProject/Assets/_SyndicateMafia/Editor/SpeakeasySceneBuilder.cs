@@ -6,6 +6,7 @@ using UnityEngine.SceneManagement;
 using SyndicateMafia.Client;
 #if PHOTON_FUSION
 using Photon.Fusion;
+using SyndicateMafia.Networking;
 #endif
 
 namespace SyndicateMafia.Editor
