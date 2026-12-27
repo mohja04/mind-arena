@@ -18,6 +18,8 @@ def assign_roles(players):
     roles = ["mafia"]
     if count >= 5: roles.append("doctor")
     if count >= 6: roles.append("detective")
+    if count >= 5: roles.append("witch")
+    if count >= 5: roles.append("witch")
     roles += ["citizen"] * (count - len(roles))
     random.shuffle(roles)
     for pid, role in zip(ids, roles): players[pid]["role"] = role
@@ -32,6 +34,7 @@ def public_state(code):
         "speaker_number": room.get("speaker_number", 0), "speaker_total": room.get("speaker_total", 0),
         "players": [{"id": p["id"], "name": p["name"], "alive": p["alive"],
                      "is_host": p["id"] == room["host_id"], "is_bot": p.get("is_bot", False), "mic_enabled": bool(p["alive"] and p.get("mic_enabled", False) and room.get("speaker_id") == p["id"]), "hand_raised": p.get("hand_raised", False), "revealed_role": p.get("role") if not p["alive"] else None,
+                     "silenced": bool(p.get("silenced_round") == room["round"]),
                      "has_acted": p["id"] in (room["night_actions"] if room["phase"] == "night" else room["votes"])}
                     for p in players],
         "alive_count": sum(p["alive"] for p in players),
@@ -43,7 +46,7 @@ def public_state(code):
 def new_room(name):
     code = make_code()
     pid = "p_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=12))
-    ROOMS[code] = {"host_id": pid, "players": {pid: {"id": pid, "name": name[:24], "alive": True, "joined_at": time.time(), "mic_enabled": False, "hand_raised": False}},
+    ROOMS[code] = {"host_id": pid, "players": {pid: {"id": pid, "name": name[:24], "alive": True, "joined_at": time.time(), "mic_enabled": False, "hand_raised": False, "silenced_round": None}},
                    "status": "lobby", "phase": "lobby", "round": 1, "night_actions": {}, "votes": {},
                    "last_event": None, "winner": None, "mode": "rooms", "speaker_id": None, "speaker_deadline": None, "speaker_number": 0, "speaker_total": 0}
     CONNECTIONS[code] = set()
@@ -55,7 +58,7 @@ def join_room(code, name):
     if room["status"] != "lobby": raise ValueError("GAME_ALREADY_STARTED")
     if len(room["players"]) >= 15: raise ValueError("ROOM_FULL")
     pid = "p_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=12))
-    room["players"][pid] = {"id": pid, "name": name[:24], "alive": True, "joined_at": time.time(), "mic_enabled": False, "hand_raised": False}
+    room["players"][pid] = {"id": pid, "name": name[:24], "alive": True, "joined_at": time.time(), "mic_enabled": False, "hand_raised": False, "silenced_round": None}
     return code.upper(), pid
 
 def start_room(code, pid):
@@ -84,11 +87,14 @@ def night_action(code, pid, target_id):
     actor, target = room["players"].get(pid), room["players"].get(target_id)
     if not actor or not actor["alive"]: raise ValueError("PLAYER_NOT_ALIVE")
     if not target or not target["alive"] or target_id == pid: raise ValueError("INVALID_TARGET")
-    if actor.get("role") not in ("mafia", "doctor", "detective"): raise ValueError("NO_NIGHT_ACTION")
+    if actor.get("role") not in ("mafia", "doctor", "detective", "witch"): raise ValueError("NO_NIGHT_ACTION")
     if pid in room["night_actions"]: raise ValueError("ALREADY_ACTED")
     room["night_actions"][pid] = target_id
     if actor["role"] == "detective":
-        return {"type": "investigation", "is_mafia": target["role"] == "mafia", "target_name": target["name"]}
+        return {"type": "investigation", "is_mafia": target["role"] == "mafia", "target_name": target["name"], "target_id": target_id}
+    if actor["role"] == "witch":
+        target["silenced_round"] = room["round"]
+        return {"type": "silence", "target_name": target["name"], "target_id": target_id}
     return None
 
 def check_winner(room):
@@ -104,6 +110,9 @@ def check_winner(room):
 
 def resolve_night(code):
     room = ROOMS[code]
+    for actor_id, target_id in room["night_actions"].items():
+        if room["players"].get(actor_id, {}).get("role") == "witch" and target_id in room["players"]:
+            room["players"][target_id]["silenced_round"] = room["round"]
     kills = [target for pid, target in room["night_actions"].items() if room["players"][pid]["role"] == "mafia"]
     saves = [target for pid, target in room["night_actions"].items() if room["players"][pid]["role"] == "doctor"]
     victim = kills[0] if kills else None
@@ -151,10 +160,10 @@ def new_bot_room(name):
     bot_names = ["ليلى", "آدم", "سارة", "يوسف"]
     for bot_name in bot_names:
         bot_id = "bot_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=10))
-        room["players"][bot_id] = {"id": bot_id, "name": bot_name, "alive": True, "joined_at": time.time(), "is_bot": True, "mic_enabled": False, "hand_raised": False}
+        room["players"][bot_id] = {"id": bot_id, "name": bot_name, "alive": True, "joined_at": time.time(), "is_bot": True, "mic_enabled": False, "hand_raised": False, "silenced_round": None}
     ids = list(room["players"])
     random.shuffle(ids)
-    roles = ["mafia", "doctor", "detective", "citizen", "citizen"]
+    roles = ["mafia", "doctor", "detective", "witch", "citizen"]
     random.shuffle(roles)
     for player_id, role in zip(ids, roles):
         room["players"][player_id]["role"] = role
@@ -165,7 +174,7 @@ def new_bot_room(name):
 def bot_fill_night(room):
     alive = [p for p in room["players"].values() if p["alive"]]
     for bot in alive:
-        if not bot.get("is_bot") or bot.get("role") not in ("mafia", "doctor", "detective"):
+        if not bot.get("is_bot") or bot.get("role") not in ("mafia", "doctor", "detective", "witch"):
             continue
         if bot["id"] in room["night_actions"]:
             continue
