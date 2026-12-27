@@ -36,6 +36,7 @@ async def create_room(body: CreateRequest):
 async def join(body: JoinRequest):
     try:
         code, pid = join_room(body.code.strip().upper(), body.name.strip())
+        await broadcast(code)
         return {"code": code, "player_id": pid, "state": public_state(code)}
     except ValueError as e: raise HTTPException(status_code=400, detail=str(e))
 @app.get("/api/rooms/{code}")
