@@ -111,6 +111,12 @@ namespace SyndicateMafia.Networking
                 ActiveSpeakerPlayerId = -1;
                 if (CurrentPhase == MafiaGamePhase.IndividualTurns) StartNextIndividualTurn();
             }
+            if (CurrentPhase == MafiaGamePhase.Voting && voteRules != null)
+            {
+                PublishVoteTallies();
+                if (voteRules.AllAlivePlayersVoted())
+                    PhaseTimer = TickTimer.CreateFromSeconds(Runner, 1.5f);
+            }
             if (CurrentPhase != MafiaGamePhase.Lobby && alivePlayers.Count > 0) CheckWin();
             else if (alivePlayers.Count == 0) FinishGame();
         }
