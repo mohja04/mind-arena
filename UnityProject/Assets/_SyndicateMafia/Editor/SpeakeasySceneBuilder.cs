@@ -50,6 +50,7 @@ namespace SyndicateMafia.Editor
             BuildSeats(root.transform, leather, brass, skin, suit, hat, goldGlow, mutedMic, hoodMat);
             BuildCeiling(root.transform, darkWood, brass, goldGlow);
             BuildLighting(root.transform);
+            BuildGlobalVolume(root.transform);
             BuildCamera(root.transform);
 
             var hud = new GameObject("MafiaNoirHUD");
@@ -298,6 +299,15 @@ namespace SyndicateMafia.Editor
                 light.range = 6f;
             }
 
+            var moonObject = new GameObject("Cold_Moonlight_Directional");
+            moonObject.transform.SetParent(root);
+            moonObject.transform.rotation = Quaternion.Euler(28f, 210f, 0f);
+            var moon = moonObject.AddComponent<Light>();
+            moon.type = LightType.Directional;
+            moon.color = new Color(0.32f, 0.48f, 0.72f);
+            moon.intensity = 0.18f;
+            moon.shadows = LightShadows.None;
+
             var windowLightObject = new GameObject("Rain_Window_Blue_Fill");
             windowLightObject.transform.SetParent(root);
             windowLightObject.transform.position = new Vector3(0, 4.3f, 9.8f);
@@ -308,6 +318,52 @@ namespace SyndicateMafia.Editor
             windowLight.range = 9f;
         }
 
+        private static void BuildGlobalVolume(Transform root)
+        {
+            const string profilePath = "Assets/_SyndicateMafia/Rendering/Speakeasy_GlobalVolumeProfile.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                profile.name = "Speakeasy Global Volume Profile";
+                AssetDatabase.CreateAsset(profile, profilePath);
+            }
+
+            if (!profile.TryGet(out Bloom bloom)) bloom = profile.Add<Bloom>(true);
+            bloom.active = true;
+            bloom.threshold.value = 1.12f;
+            bloom.intensity.value = 0.28f;
+            bloom.scatter.value = 0.62f;
+
+            if (!profile.TryGet(out ColorAdjustments grade)) grade = profile.Add<ColorAdjustments>(true);
+            grade.active = true;
+            grade.postExposure.value = -0.18f;
+            grade.contrast.value = 16f;
+            grade.saturation.value = -12f;
+            grade.colorFilter.value = new Color(1f, 0.91f, 0.79f);
+
+            if (!profile.TryGet(out Vignette vignette)) vignette = profile.Add<Vignette>(true);
+            vignette.active = true;
+            vignette.intensity.value = 0.24f;
+            vignette.smoothness.value = 0.62f;
+
+            if (!profile.TryGet(out FilmGrain grain)) grain = profile.Add<FilmGrain>(true);
+            grain.active = true;
+            grain.intensity.value = 0.08f;
+
+            if (!profile.TryGet(out Tonemapping tone)) tone = profile.Add<Tonemapping>(true);
+            tone.active = true;
+            tone.mode.value = TonemappingMode.ACES;
+
+            EditorUtility.SetDirty(profile);
+            var volumeObject = new GameObject("GlobalVolume_Speakeasy");
+            volumeObject.transform.SetParent(root);
+            var volume = volumeObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 10f;
+            volume.sharedProfile = profile;
+        }
+
         private static void BuildCamera(Transform root)
         {
             var cameraObject = new GameObject("Main Camera");
@@ -316,6 +372,8 @@ namespace SyndicateMafia.Editor
             cameraObject.transform.position = new Vector3(0, 1.68f, -5.45f);
             cameraObject.transform.rotation = Quaternion.LookRotation(new Vector3(0, 1.7f, 0) - cameraObject.transform.position, Vector3.up);
             var camera = cameraObject.AddComponent<Camera>();
+            var cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
+            cameraData.renderPostProcessing = true;
             camera.fieldOfView = 67f;
             camera.nearClipPlane = 0.08f;
             camera.farClipPlane = 70f;
