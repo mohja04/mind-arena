@@ -126,7 +126,8 @@ def resolve_night(code):
         room["last_event"] = {"ar": "مرّت الليلة بسلام. لم يُقصَ أحد.", "en": "The night passed quietly. Nobody was eliminated."}
     room["night_actions"] = {}
     check_winner(room)
-    if room["status"] == "playing": room["phase"] = "day"
+    if room["status"] == "playing":
+        room["phase"] = "day"
         if room.get("mode") == "bot":
             bots = [p for p in room["players"].values() if p.get("is_bot") and p["alive"]]
             names = [p["name"] for p in room["players"].values() if p["alive"] and not p.get("is_bot")]
