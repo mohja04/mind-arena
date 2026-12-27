@@ -31,10 +31,10 @@ namespace SyndicateMafia.Core
 
     public readonly struct MafiaNightAction
     {
-        public readonly int ActorSeat;
-        public readonly int TargetSeat;
+        public readonly int ActorPlayerId;
+        public readonly int TargetPlayerId;
         public readonly NightActionType Type;
         public MafiaNightAction(int actorSeat, int targetSeat, NightActionType type)
-        { ActorSeat = actorSeat; TargetSeat = targetSeat; Type = type; }
+        { ActorPlayerId = actorSeat; TargetPlayerId = targetSeat; Type = type; }
     }
 }
