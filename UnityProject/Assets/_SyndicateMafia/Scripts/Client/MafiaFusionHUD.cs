@@ -10,6 +10,7 @@ namespace SyndicateMafia.Client
     public sealed class MafiaFusionHUD : MonoBehaviour
     {
         private MafiaFusionAuthority authority;
+        private MafiaFusionRunnerBootstrap runnerBootstrap;
         private MafiaPlayerNetworkObject localPlayer;
         private MafiaPlayerNetworkObject[] networkPlayers = new MafiaPlayerNetworkObject[0];
         private MafiaSeatAvatar[] seatViews = new MafiaSeatAvatar[0];
@@ -50,6 +51,7 @@ namespace SyndicateMafia.Client
         private void RefreshObjects()
         {
             authority = FindObjectOfType<MafiaFusionAuthority>();
+            runnerBootstrap = FindObjectOfType<MafiaFusionRunnerBootstrap>();
             networkPlayers = FindObjectsOfType<MafiaPlayerNetworkObject>();
             seatViews = FindObjectsOfType<MafiaSeatAvatar>();
             localPlayer = null;
@@ -173,7 +175,7 @@ namespace SyndicateMafia.Client
             {
                 if (authority.Object.HasStateAuthority)
                 {
-                    GUI.Label(new Rect(buttonX, buttonY - 18, width - 36, 18), "Players connected: " + networkPlayers.Length + " / " + authorityPrefabLimit(), muted);
+                    GUI.Label(new Rect(buttonX, buttonY - 18, width - 36, 18), "Players connected: " + networkPlayers.Length + " / " + (runnerBootstrap != null ? runnerBootstrap.MaxPlayers : 16), muted);
                     if (networkPlayers.Length >= 6 &&
                         GUI.Button(new Rect(buttonX, buttonY, width - 36, 38), "START MATCH", action))
                         authority.ServerStartMatch();
@@ -237,8 +239,6 @@ namespace SyndicateMafia.Client
                 default: return "You are a Citizen. Read the room, find the Syndicate and survive the vote.";
             }
         }
-
-        private int authorityPrefabLimit() => 16;
 
         private static int NightActionFor(MafiaRole role)
         {
