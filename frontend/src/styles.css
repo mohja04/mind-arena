@@ -146,3 +146,11 @@ button:focus-visible,input:focus-visible{outline:2px solid #e2b36c;outline-offse
 .deal-deck span{animation-delay:calc(var(--deal-index)*65ms);transform-origin:50% 100%}
 .deal-deck span:nth-child(n){margin-left:-50px}
 @keyframes cardDeal{0%{opacity:0;transform:translateY(-240px) rotate(-30deg) scale(.6)}65%{opacity:1;transform:translate(calc((var(--deal-index) - 2)*11px),12px) rotate(calc((var(--deal-index) - 2)*3deg)) scale(1.04)}100%{opacity:1;transform:translate(calc((var(--deal-index) - 2)*8px),0) rotate(calc((var(--deal-index) - 2)*2deg)) scale(1)}}
+
+/* Seat polish: full circular perimeter, visible mic states and mafia leather cap */
+.council{height:650px}
+.seat{transform:rotate(var(--angle)) translateY(-260px) rotate(calc(0deg - var(--angle)))}
+.mafia-cap{position:absolute;z-index:2;top:5px;left:7px;width:42px;height:13px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#654431,#201511);border:1px solid #80563c;box-shadow:0 2px 4px #000}
+.mafia-face{z-index:1}
+.seat-status .mic-live{color:#65d69a;filter:drop-shadow(0 0 4px #2da86d)}
+.seat-status .mic-muted{color:#d98279}
