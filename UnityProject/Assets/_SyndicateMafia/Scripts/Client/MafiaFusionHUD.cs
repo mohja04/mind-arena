@@ -15,6 +15,7 @@ namespace SyndicateMafia.Client
         private MafiaPlayerNetworkObject[] networkPlayers = new MafiaPlayerNetworkObject[0];
         private MafiaSeatAvatar[] seatViews = new MafiaSeatAvatar[0];
         private int selectedPlayerId = -1;
+        private string privateInvestigationMessage = string.Empty;
         private float nextRosterRefresh;
         private float roleRevealStartedAt = -1f;
         private MafiaGamePhase previousPhase = MafiaGamePhase.Lobby;
@@ -31,6 +32,11 @@ namespace SyndicateMafia.Client
         private void OnDisable()
         {
             MafiaSeatAvatar.SeatSelected -= OnSeatSelected;
+            if (localPlayer != null)
+            {
+                localPlayer.InvestigationResultReceived -= OnInvestigationResult;
+                localPlayer.MafiaTeamSelectionReceived -= OnMafiaTeamSelection;
+            }
         }
 
         private void Update()
@@ -50,6 +56,11 @@ namespace SyndicateMafia.Client
 
         private void RefreshObjects()
         {
+            if (localPlayer != null)
+            {
+                localPlayer.InvestigationResultReceived -= OnInvestigationResult;
+                localPlayer.MafiaTeamSelectionReceived -= OnMafiaTeamSelection;
+            }
             authority = FindObjectOfType<MafiaFusionAuthority>();
             runnerBootstrap = FindObjectOfType<MafiaFusionRunnerBootstrap>();
             networkPlayers = FindObjectsOfType<MafiaPlayerNetworkObject>();
@@ -63,7 +74,22 @@ namespace SyndicateMafia.Client
                     break;
                 }
             }
+            if (localPlayer != null)
+            {
+                localPlayer.InvestigationResultReceived += OnInvestigationResult;
+                localPlayer.MafiaTeamSelectionReceived += OnMafiaTeamSelection;
+            }
             nextRosterRefresh = Time.time + 1f;
+        }
+
+        private void OnInvestigationResult(bool isSyndicate)
+        {
+            privateInvestigationMessage = isSyndicate ? "INVESTIGATION: SYNDICATE" : "INVESTIGATION: INNOCENT";
+        }
+
+        private void OnMafiaTeamSelection(int actorId, int targetId)
+        {
+            selectedPlayerId = targetId;
         }
 
         private void SyncPublicSeatPresentation()
@@ -107,6 +133,13 @@ namespace SyndicateMafia.Client
         {
             foreach (var view in seatViews)
                 if (view != null && view.SeatIndex == seatIndex) return view;
+            return null;
+        }
+
+        private MafiaSeatAvatar FindSeatByPlayerId(int playerId)
+        {
+            foreach (var view in seatViews)
+                if (view != null && view.PlayerId == playerId) return view;
             return null;
         }
 
@@ -157,8 +190,16 @@ namespace SyndicateMafia.Client
             string role = localPlayer.HasPrivateRole ? localPlayer.PrivateRole.ToString().ToUpperInvariant() : "ASSIGNING ROLE";
             GUI.Label(new Rect(x + 18, y + 42, width - 36, 22), "YOUR ROLE  •  " + role, body);
             string selected = selectedPlayerId > 0 ? "Selected seat: " + selectedPlayerId : "Click a seated character to select a target.";
+            if (authority.CurrentPhase == MafiaGamePhase.Voting && selectedPlayerId > 0)
+            {
+                var selectedSeat = FindSeatByPlayerId(selectedPlayerId);
+                if (selectedSeat != null) selected += "  •  tally: " + authority.GetPublicVoteTally(selectedSeat.SeatIndex);
+            }
             GUI.Label(new Rect(x + 18, y + 68, width - 36, 20), selected, muted);
-            GUI.Label(new Rect(x + 18, y + 86, width - 36, 16), "MIC LAMPS SHOW POLICY ONLY • AGORA NOT CONNECTED", muted);
+            string subStatus = authority.CurrentPhase == MafiaGamePhase.Voting
+                ? "SKIP VOTES: " + authority.SkipVoteTally
+                : (privateInvestigationMessage.Length > 0 ? privateInvestigationMessage : "MIC LAMPS SHOW POLICY ONLY • AGORA NOT CONNECTED");
+            GUI.Label(new Rect(x + 18, y + 86, width - 36, 16), subStatus, muted);
 
             float buttonX = x + 18;
             float buttonY = y + 104;
