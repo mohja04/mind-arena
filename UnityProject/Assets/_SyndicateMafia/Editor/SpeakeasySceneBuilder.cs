@@ -26,13 +26,15 @@ namespace SyndicateMafia.Editor
             var glass = Mat("Rain glass", new Color(0.055f, 0.19f, 0.25f), 0.65f, 0.6f);
             var goldGlow = Mat("Warm filament", new Color(1f, 0.53f, 0.16f), 0.2f, 2.2f);
             var skin = Mat("Warm porcelain", new Color(0.63f, 0.43f, 0.31f), 0.05f);
+            var mutedMic = Mat("Microphone muted", new Color(0.62f, 0.055f, 0.045f), 0.05f, 0.35f);
+            var hoodMat = Mat("Eliminated hood", new Color(0.012f, 0.012f, 0.016f), 0.08f);
             var suit = Mat("Midnight suit", new Color(0.025f, 0.032f, 0.045f), 0.2f);
             var hat = Mat("Fedora felt", new Color(0.018f, 0.017f, 0.018f), 0.12f);
             var concrete = Mat("Basement stone", new Color(0.075f, 0.068f, 0.061f), 0.03f);
 
             BuildShell(root.transform, wall, darkWood, glass, brass, concrete);
             BuildRugAndTable(root.transform, rug, wood, darkWood, brass, leather, goldGlow);
-            BuildSeats(root.transform, leather, brass, skin, suit, hat, goldGlow);
+            BuildSeats(root.transform, leather, brass, skin, suit, hat, goldGlow, mutedMic, hoodMat);
             BuildCeiling(root.transform, darkWood, brass, goldGlow);
             BuildLighting(root.transform);
             BuildCamera(root.transform);
@@ -143,7 +145,7 @@ namespace SyndicateMafia.Editor
             }
         }
 
-        private static void BuildSeats(Transform root, Material leather, Material brass, Material skin, Material suit, Material hat, Material glow)
+        private static void BuildSeats(Transform root, Material leather, Material brass, Material skin, Material suit, Material hat, Material glow, Material mutedMic, Material hoodMat)
         {
             string[] names = { "Vito", "Luca", "Rosa", "Enzo", "Nico", "Sofia", "Marco", "Isabella", "Sal", "Gianna", "Dante", "Mia", "Rocco", "Clara", "Bruno", "Elena" };
             for (int i = 0; i < 16; i++)
@@ -173,24 +175,40 @@ namespace SyndicateMafia.Editor
 
                 var body = Capsule("Mobster_Body", seat.transform, new Vector3(0, 1.36f, 0.12f), new Vector3(0.78f, 1.2f, 0.58f), suit);
                 var head = Sphere("Mobster_Head", seat.transform, new Vector3(0, 2.25f, 0.16f), new Vector3(0.48f, 0.55f, 0.46f), skin);
-                Cylinder("Fedora_Brim", seat.transform, new Vector3(0, 2.57f, 0.15f), new Vector3(0.92f, 0.08f, 0.82f), hat);
-                Cylinder("Fedora_Crown", seat.transform, new Vector3(0, 2.82f, 0.15f), new Vector3(0.62f, 0.45f, 0.58f), hat);
-                Cube("Fedora_Band", seat.transform, new Vector3(0, 2.66f, 0.15f), new Vector3(0.64f, 0.07f, 0.60f), brass);
+                var fedora = new GameObject("Fedora");
+                fedora.transform.SetParent(seat.transform, false);
+                Cylinder("Fedora_Brim", fedora.transform, new Vector3(0, 2.57f, 0.15f), new Vector3(0.92f, 0.08f, 0.82f), hat);
+                Cylinder("Fedora_Crown", fedora.transform, new Vector3(0, 2.82f, 0.15f), new Vector3(0.62f, 0.45f, 0.58f), hat);
+                Cube("Fedora_Band", fedora.transform, new Vector3(0, 2.66f, 0.15f), new Vector3(0.64f, 0.07f, 0.60f), brass);
                 Sphere("Left_Eye", seat.transform, new Vector3(-0.105f, 2.28f, 0.365f), new Vector3(0.055f, 0.055f, 0.035f), hat);
                 Sphere("Right_Eye", seat.transform, new Vector3(0.105f, 2.28f, 0.365f), new Vector3(0.055f, 0.055f, 0.035f), hat);
+                var hood = Sphere("Eliminated_Hood", seat.transform, new Vector3(0, 2.27f, 0.10f), new Vector3(0.60f, 0.72f, 0.57f), hoodMat);
+                hood.SetActive(false);
+                var mic = Sphere("Microphone_Indicator", seat.transform, new Vector3(0.43f, 2.0f, 0.30f), new Vector3(0.12f, 0.12f, 0.12f), mutedMic);
+                var nameObject = new GameObject("Player_Nameplate");
+                nameObject.transform.SetParent(seat.transform, false);
+                nameObject.transform.localPosition = new Vector3(0, 3.18f, 0.18f);
+                var nameText = nameObject.AddComponent<TextMesh>();
+                nameText.text = names[i].ToUpperInvariant();
+                nameText.anchor = TextAnchor.MiddleCenter;
+                nameText.alignment = TextAlignment.Center;
+                nameText.fontSize = 48;
+                nameText.characterSize = 0.055f;
+                nameText.color = new Color(0.86f, 0.70f, 0.42f);
 
                 var ring = Cylinder("Selection_Ring", seat.transform, new Vector3(0, 0.08f, 0), new Vector3(1.55f, 0.035f, 1.55f), glow);
                 ring.SetActive(false);
-                marker.Configure(i + 1, i, names[i], ring);
+                marker.Configure(i + 1, i, names[i], ring, fedora, hood, mic.GetComponent<Renderer>());
 
                 if (i == 0)
                 {
                     // The local first-person camera occupies this seat; hide its mannequin but keep its seat anchor.
                     hit.enabled = false;
                     body.SetActive(false); head.SetActive(false);
-                    seat.transform.Find("Fedora_Brim").gameObject.SetActive(false);
-                    seat.transform.Find("Fedora_Crown").gameObject.SetActive(false);
-                    seat.transform.Find("Fedora_Band").gameObject.SetActive(false);
+                    fedora.SetActive(false);
+                    hood.SetActive(false);
+                    mic.SetActive(false);
+                    nameObject.SetActive(false);
                     seat.transform.Find("Left_Eye").gameObject.SetActive(false);
                     seat.transform.Find("Right_Eye").gameObject.SetActive(false);
                 }
