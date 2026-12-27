@@ -37,6 +37,7 @@ namespace SyndicateMafia.Core
         public int IndividualTurnSeconds = 30;
         public int GroupDebateSeconds = 60;
         public int VotingSeconds = 30;
+        public int NightSeconds = 30;
         public bool AllowSkipVote = true;
         public bool GodfatherAppearsInnocentToDetective = false;
 
@@ -50,7 +51,8 @@ namespace SyndicateMafia.Core
 
             if (IndividualTurnSeconds < 10 || IndividualTurnSeconds > 120 ||
                 GroupDebateSeconds < 15 || GroupDebateSeconds > 180 ||
-                VotingSeconds < 10 || VotingSeconds > 120)
+                VotingSeconds < 10 || VotingSeconds > 120 ||
+                NightSeconds < 10 || NightSeconds > 90)
             {
                 error = "Phase durations are outside the permitted limits.";
                 return false;
