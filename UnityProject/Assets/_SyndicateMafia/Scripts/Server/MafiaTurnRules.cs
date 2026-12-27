@@ -23,6 +23,12 @@ namespace SyndicateMafia.Server
         }
 
         public bool HasNext => cursor + 1 < turnOrder.Count;
-        public void Remove(int playerId) => turnOrder.Remove(playerId);
+        public void Remove(int playerId)
+        {
+            int index = turnOrder.IndexOf(playerId);
+            if (index < 0) return;
+            turnOrder.RemoveAt(index);
+            if (index <= cursor) cursor--;
+        }
     }
 }
