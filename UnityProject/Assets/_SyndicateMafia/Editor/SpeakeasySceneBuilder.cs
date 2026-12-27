@@ -186,6 +186,7 @@ namespace SyndicateMafia.Editor
                 if (i == 0)
                 {
                     // The local first-person camera occupies this seat; hide its mannequin but keep its seat anchor.
+                    hit.enabled = false;
                     body.SetActive(false); head.SetActive(false);
                     seat.transform.Find("Fedora_Brim").gameObject.SetActive(false);
                     seat.transform.Find("Fedora_Crown").gameObject.SetActive(false);
@@ -269,7 +270,10 @@ namespace SyndicateMafia.Editor
 
         private static Material Mat(string name, Color color, float metallic = 0f, float emission = 0f)
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            bool urpActive = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
+            Shader shader = urpActive
+                ? (Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"))
+                : (Shader.Find("Standard") ?? Shader.Find("Universal Render Pipeline/Lit"));
             var material = new Material(shader) { name = name, color = color };
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
             if (emission > 0f && material.HasProperty("_EmissionColor"))
