@@ -11,7 +11,7 @@ SPEAKING_SECONDS = 60
 async def speaking_schedule(code):
     room = ROOMS.get(code)
     if not room: return
-    order = [p["id"] for p in sorted(room["players"].values(), key=lambda p: p["joined_at"]) if p["alive"] and not p.get("is_bot")]
+    order = [p["id"] for p in sorted(room["players"].values(), key=lambda p: p["joined_at"]) if p["alive"] and not p.get("is_bot") and p.get("silenced_round") != room["round"]]
     room["speaker_total"] = len(order)
     for index, player_id in enumerate(order, start=1):
         if code not in ROOMS or ROOMS[code]["phase"] != "day": break
