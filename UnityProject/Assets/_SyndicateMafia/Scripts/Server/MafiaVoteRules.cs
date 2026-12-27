@@ -27,6 +27,17 @@ namespace SyndicateMafia.Server
             else { alive.Remove(playerId); ballotByVoter.Remove(playerId); }
         }
 
+        public void RemovePlayer(int playerId)
+        {
+            alive.Remove(playerId);
+            seatByPlayer.Remove(playerId);
+            ballotByVoter.Remove(playerId);
+            var remove = new List<int>();
+            foreach (var ballot in ballotByVoter)
+                if (ballot.Value == playerId) remove.Add(ballot.Key);
+            foreach (int voter in remove) ballotByVoter.Remove(voter);
+        }
+
         public void BeginVoting(bool canSkip)
         {
             allowSkip = canSkip;
