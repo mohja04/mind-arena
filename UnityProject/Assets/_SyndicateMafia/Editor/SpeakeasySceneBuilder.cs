@@ -65,9 +65,11 @@ namespace SyndicateMafia.Editor
             Cube("FrontWall_Lintel", root, new Vector3(0, 6.0f, -11), new Vector3(4.4f, 3.0f, 0.5f), wall);
             Cube("BackWall_Left", root, new Vector3(-8.0f, 3.75f, 11), new Vector3(6.0f, 7.5f, 0.5f), wall);
             Cube("BackWall_Center", root, new Vector3(0, 3.75f, 11), new Vector3(3.0f, 7.5f, 0.5f), wall);
+            Cube("BackWall_BetweenWindows_Left", root, new Vector3(-2.25f, 3.75f, 11), new Vector3(1.5f, 7.5f, 0.5f), wall);
+            Cube("BackWall_BetweenWindows_Right", root, new Vector3(2.25f, 3.75f, 11), new Vector3(1.5f, 7.5f, 0.5f), wall);
             Cube("BackWall_Right", root, new Vector3(8.0f, 3.75f, 11), new Vector3(6.0f, 7.5f, 0.5f), wall);
-            Cube("BackWall_WindowLintelA", root, new Vector3(-4.0f, 6.25f, 11), new Vector3(2.0f, 2.5f, 0.5f), wall);
-            Cube("BackWall_WindowLintelB", root, new Vector3(4.0f, 6.25f, 11), new Vector3(2.0f, 2.5f, 0.5f), wall);
+            Cube("BackWall_WindowLintelA", root, new Vector3(-4.0f, 5.95f, 11), new Vector3(2.0f, 3.1f, 0.5f), wall);
+            Cube("BackWall_WindowLintelB", root, new Vector3(4.0f, 5.95f, 11), new Vector3(2.0f, 3.1f, 0.5f), wall);
             Cube("BackWall_WindowSillA", root, new Vector3(-4.0f, 0.85f, 11), new Vector3(2.0f, 1.7f, 0.5f), wall);
             Cube("BackWall_WindowSillB", root, new Vector3(4.0f, 0.85f, 11), new Vector3(2.0f, 1.7f, 0.5f), wall);
             Cube("LeftWall", root, new Vector3(-11, 3.75f, 0), new Vector3(0.5f, 7.5f, 22), wall);
@@ -79,7 +81,7 @@ namespace SyndicateMafia.Editor
             {
                 float x = i == 0 ? -4f : 4f;
                 Cube("StainedGlass_Window_" + i, root, new Vector3(x, 3.05f, 10.76f), new Vector3(1.78f, 2.18f, 0.08f), glass);
-                Cube("WindowFrame_Top_" + i, root, new Vector3(x, 4.2f, 10.65f), new Vector3(2.15f, 0.13f, 0.25f), brass);
+                Cube("WindowFrame_Top_" + i, root, new Vector3(x, 4.4f, 10.65f), new Vector3(2.15f, 0.13f, 0.25f), brass);
                 Cube("WindowFrame_Bottom_" + i, root, new Vector3(x, 1.9f, 10.65f), new Vector3(2.15f, 0.13f, 0.25f), brass);
                 Cube("WindowFrame_Left_" + i, root, new Vector3(x - 1.0f, 3.05f, 10.65f), new Vector3(0.13f, 2.4f, 0.25f), brass);
                 Cube("WindowFrame_Right_" + i, root, new Vector3(x + 1.0f, 3.05f, 10.65f), new Vector3(0.13f, 2.4f, 0.25f), brass);
@@ -154,11 +156,11 @@ namespace SyndicateMafia.Editor
                 seat.transform.position = center;
                 seat.transform.rotation = facing;
 
-                var marker = seat.AddComponent<MafiaSeatAvatar>();
                 var hit = seat.AddComponent<CapsuleCollider>();
                 hit.center = new Vector3(0, 1.0f, 0);
                 hit.height = 2.3f;
                 hit.radius = 0.62f;
+                var marker = seat.AddComponent<MafiaSeatAvatar>();
 
                 Cube("Chair_Seat", seat.transform, new Vector3(0, 0.72f, 0), new Vector3(1.2f, 0.22f, 1.15f), leather);
                 Cube("Chair_Back", seat.transform, new Vector3(0, 1.35f, -0.48f), new Vector3(1.2f, 1.25f, 0.2f), leather);
