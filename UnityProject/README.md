@@ -36,3 +36,21 @@ This is the new Unity project foundation, not yet a playable production build. T
 4. Night actions, voting, chat validation.
 5. Speakeasy scene, seat markers, avatars, HUD and role-card visuals.
 6. Multi-device tests (6, 8, 12 and 16 players), disconnect/reconnect and hostile-client tests.
+
+
+## Night-phase implementation status
+The Unity migration now includes a transport-independent authoritative night-rules service and a world-space seat marker component. These are foundations for the Fusion adapter, not substitutes for it. The service must run on State Authority/dedicated server; never instantiate it as the source of truth on an ordinary client.
+
+### Security contract
+- Secret roles remain in server memory only.
+- Broadcast public seat state only (seat, display name, alive/dead).
+- Send the Detective's alignment result only to that Detective via a targeted server RPC.
+- Agora credentials/tokens must be minted by a trusted backend and scoped to the intended channel/UID.
+- A client-side mute is only a UX safeguard. Enforce publish permissions with server-issued Agora tokens and server-side channel policy.
+
+### Next integration gates
+1. Wire `NightPhaseRules` behind Fusion State Authority RPC handlers.
+2. Add targeted role reveal and Detective-result RPCs.
+3. Add an Agora token endpoint and private Syndicate channel authorization.
+4. Add automated tests for invalid actor, dead target, self-investigation, ally targeting, ties and Doctor protection.
+5. Build and test a real Unity scene with 6–16 clients.
