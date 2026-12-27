@@ -4,7 +4,6 @@ using UnityEngine;
 namespace SyndicateMafia.Client
 {
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(Collider))]
     public sealed class MafiaSeatAvatar : MonoBehaviour
     {
         public static event Action<int> SeatSelected;
@@ -31,11 +30,6 @@ namespace SyndicateMafia.Client
         private void OnMouseDown()
         {
             SeatSelected?.Invoke(PlayerId);
-        }
-
-        private void OnDestroy()
-        {
-            SeatSelected = null;
         }
     }
 }
