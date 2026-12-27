@@ -46,7 +46,20 @@ namespace SyndicateMafia.Networking
             InvestigationResultReceived?.Invoke(isSyndicate);
         }
 
+        [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
+        private void RPC_ReceiveMafiaTeamSelection(int actorId, int targetId)
+        {
+            MafiaTeamSelectionReceived?.Invoke(actorId, targetId);
+        }
+
+        public void ServerSendMafiaTeamSelection(int actorId, int targetId)
+        {
+            if (!Object.HasStateAuthority) return;
+            RPC_ReceiveMafiaTeamSelection(actorId, targetId);
+        }
+
         public event System.Action<bool> InvestigationResultReceived;
+        public event System.Action<int, int> MafiaTeamSelectionReceived;
     }
 }
 #endif
