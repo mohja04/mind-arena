@@ -1,9 +1,9 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+import asyncio, time\nfrom fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .game import ROOMS, CONNECTIONS, VOICE_CONNECTIONS, new_room, new_bot_room, join_room, start_room, public_state, private_state, night_action, cast_vote, advance_phase
 
-app = FastAPI(title="MAFIA ARENA API", version="2.0.0")
+app = FastAPI(title="MAFIA ARENA API", version="2.1.0")\nSPEAKING_TASKS = {}\nSPEAKING_SECONDS = 60\n\nasync def speaking_schedule(code):\n    room = ROOMS.get(code)\n    if not room: return\n    order = [p["id"] for p in sorted(room["players"].values(), key=lambda p: p["joined_at"]) if p["alive"] and not p.get("is_bot")]\n    room["speaker_total"] = len(order)\n    for index, player_id in enumerate(order, start=1):\n        if code not in ROOMS or ROOMS[code]["phase"] != "day": break\n        player = ROOMS[code]["players"].get(player_id)\n        if not player or not player["alive"]: continue\n        room["speaker_id"] = player_id\n        room["speaker_number"] = index\n        room["speaker_deadline"] = time.time() + SPEAKING_SECONDS\n        await broadcast(code)\n        try: await asyncio.sleep(SPEAKING_SECONDS)\n        except asyncio.CancelledError: raise\n    if code in ROOMS:\n        room = ROOMS[code]\n        room["speaker_id"] = None\n        room["speaker_deadline"] = None\n        await broadcast(code)\n\ndef schedule_day_speakers(code):\n    old = SPEAKING_TASKS.get(code)\n    if old and not old.done(): old.cancel()\n    task = asyncio.create_task(speaking_schedule(code))\n    SPEAKING_TASKS[code] = task\n\ndef stop_day_speakers(code):\n    task = SPEAKING_TASKS.pop(code, None)\n    if task and not task.done(): task.cancel()\n    if code in ROOMS:\n        ROOMS[code]["speaker_id"] = None\n        ROOMS[code]["speaker_deadline"] = None
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 
 class CreateRequest(BaseModel):
@@ -56,7 +56,7 @@ async def start(code: str, body: ActionRequest):
 @app.post("/api/rooms/{code}/advance")
 async def advance(code: str, body: ActionRequest):
     try:
-        advance_phase(code.upper(), body.player_id); await broadcast(code.upper())
+        advance_phase(code.upper(), body.player_id)\n        if ROOMS[code.upper()]["phase"] == "day": schedule_day_speakers(code.upper())\n        else: stop_day_speakers(code.upper())\n        await broadcast(code.upper())
         return public_state(code.upper())
     except ValueError as e: raise HTTPException(status_code=400, detail=str(e))
 @app.websocket("/ws/{code}/{player_id}")
@@ -83,7 +83,7 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str):
                     cast_vote(code, player_id, data.get("target_id")); await broadcast(code)
                 elif kind == "set_mic":
                     player = ROOMS[code]["players"][player_id]
-                    player["mic_enabled"] = bool(data.get("enabled")) and player["alive"]
+                    player["mic_enabled"] = bool(data.get("enabled")) and player["alive"] and ROOMS[code].get("speaker_id") == player_id
                     await broadcast(code)
                 elif kind == "set_hand":
                     ROOMS[code]["players"][player_id]["hand_raised"] = bool(data.get("raised"))
