@@ -124,12 +124,17 @@ namespace SyndicateMafia.Client
         {
             if (!currentRunner.IsServer || spawnedPlayers.ContainsKey(player)) return;
             EnsureAuthority();
-            if (authority == null) return;
+            if (authority == null)
+            {
+                currentRunner.Disconnect(player);
+                return;
+            }
 
             int seatIndex = FindNextSeat();
             if (seatIndex < 0)
             {
                 Debug.LogWarning("Room is full: no free seat remains.");
+                currentRunner.Disconnect(player);
                 return;
             }
 
@@ -145,9 +150,11 @@ namespace SyndicateMafia.Client
                 !authority.ServerRegisterPlayer(player, playerId, seatIndex, playerObject))
             {
                 currentRunner.Despawn(networkObject);
+                currentRunner.Disconnect(player);
                 return;
             }
 
+            currentRunner.SetPlayerObject(player, networkObject);
             spawnedPlayers.Add(player, networkObject);
             playerIds.Add(player, playerId);
             seatIndexes.Add(player, seatIndex);
