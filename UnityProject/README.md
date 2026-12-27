@@ -14,7 +14,8 @@ This folder is a Unity 2022.3 LTS project target. Open the `UnityProject` folder
 - Server-authoritative Fusion game-state source and secret role delivery.
 - Server-only role deck, night actions, vote ballots, turn queue and win checks.
 - Role-private night phase presentation.
-- Local scene preview HUD, clickable seat avatars, player nameplates, microphone-state lamps and an eliminated-player hood appearance.
+- Local scene preview HUD, clickable seat avatars, player nameplates, microphone-policy lamps and an eliminated-player hood appearance.
+- Fusion-backed HUD source for role-specific night actions, voting, public seat state and turn/debate speaker indicators (compiled only when `PHOTON_FUSION` is defined).
 - Unity Editor scene builder and core-rules smoke-test menu.
 
 ## External integrations required
