@@ -15,6 +15,9 @@ namespace SyndicateMafia.Server
         private readonly Dictionary<int, int> mafiaVotes = new Dictionary<int, int>();
         private readonly HashSet<int> detectiveUsed = new HashSet<int>();
         private int protectedPlayerId = -1;
+        private bool godfatherAppearsInnocent;
+
+        public void SetGodfatherAppearsInnocent(bool value) => godfatherAppearsInnocent = value;
 
         public void RegisterPlayer(int playerId, MafiaRole role)
         {
@@ -76,6 +79,8 @@ namespace SyndicateMafia.Server
                 !roles.TryGetValue(detectiveId, out var role) ||
                 role != MafiaRole.Detective)
                 throw new System.InvalidOperationException("No authorized investigation.");
+            if (godfatherAppearsInnocent && roles.TryGetValue(targetId, out var targetRole) &&
+                targetRole == MafiaRole.Godfather) return false;
             return IsSyndicate(targetId);
         }
 
