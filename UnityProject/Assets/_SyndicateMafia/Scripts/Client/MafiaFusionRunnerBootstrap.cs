@@ -185,7 +185,8 @@ namespace SyndicateMafia.Client
             GUI.Label(new Rect(34, 174, 100, 24), "ROOM NAME");
             roomName = GUI.TextField(new Rect(130, 174, 218, 26), roomName);
             GUI.Label(new Rect(34, 206, 100, 24), "MAX PLAYERS");
-            maxPlayers = Mathf.Clamp(int.Parse(GUI.TextField(new Rect(130, 206, 218, 26), maxPlayers.ToString())), 6, 16);
+            string countText = GUI.TextField(new Rect(130, 206, 218, 26), maxPlayers.ToString());
+            if (int.TryParse(countText, out int parsedCount)) maxPlayers = Mathf.Clamp(parsedCount, 6, 16);
             if (GUI.Button(new Rect(34, 244, 148, 38), "CREATE ROOM"))
                 StartHost();
             if (GUI.Button(new Rect(198, 244, 150, 38), "JOIN ROOM"))
