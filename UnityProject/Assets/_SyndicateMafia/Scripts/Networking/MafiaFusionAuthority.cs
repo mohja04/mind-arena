@@ -265,7 +265,7 @@ namespace SyndicateMafia.Networking
             if (!alivePlayers.Contains(playerId)) return false;
             if (CurrentPhase == MafiaGamePhase.IndividualTurns)
                 return playerId == ActiveSpeakerPlayerId;
-            if (CurrentPhase == MafiaGamePhase.GroupDebate || CurrentPhase == MafiaGamePhase.Voting)
+            if (CurrentPhase == MafiaGamePhase.GroupDebate)
                 return true;
             if (CurrentPhase == MafiaGamePhase.Night)
                 return serverRoles.TryGetValue(playerId, out var role) &&
