@@ -1,0 +1,211 @@
+#if PHOTON_FUSION
+using Photon.Fusion;
+using SyndicateMafia.Core;
+using SyndicateMafia.Networking;
+using UnityEngine;
+
+namespace SyndicateMafia.Client
+{
+    /// <summary>Fusion-backed HUD. All actions are requests; State Authority validates them.</summary>
+    public sealed class MafiaFusionHUD : MonoBehaviour
+    {
+        private MafiaFusionAuthority authority;
+        private MafiaPlayerNetworkObject localPlayer;
+        private MafiaPlayerNetworkObject[] networkPlayers = new MafiaPlayerNetworkObject[0];
+        private MafiaSeatAvatar[] seatViews = new MafiaSeatAvatar[0];
+        private int selectedPlayerId = -1;
+        private float nextRosterRefresh;
+        private GUIStyle panel, title, body, muted, action;
+        private Texture2D panelTexture, actionTexture;
+        private bool stylesReady;
+
+        private void OnEnable()
+        {
+            MafiaSeatAvatar.SeatSelected += OnSeatSelected;
+            RefreshObjects();
+        }
+
+        private void OnDisable()
+        {
+            MafiaSeatAvatar.SeatSelected -= OnSeatSelected;
+        }
+
+        private void Update()
+        {
+            if (authority == null || Time.time >= nextRosterRefresh) RefreshObjects();
+            if (authority != null && localPlayer != null) SyncPublicSeatPresentation();
+        }
+
+        private void RefreshObjects()
+        {
+            authority = FindObjectOfType<MafiaFusionAuthority>();
+            networkPlayers = FindObjectsOfType<MafiaPlayerNetworkObject>();
+            seatViews = FindObjectsOfType<MafiaSeatAvatar>();
+            localPlayer = null;
+            foreach (var player in networkPlayers)
+            {
+                if (player != null && player.HasInputAuthority)
+                {
+                    localPlayer = player;
+                    break;
+                }
+            }
+            nextRosterRefresh = Time.time + 1f;
+        }
+
+        private void SyncPublicSeatPresentation()
+        {
+            foreach (var networkPlayer in networkPlayers)
+            {
+                if (networkPlayer == null) continue;
+                MafiaSeatAvatar view = FindSeat(networkPlayer.PublicSeatIndex);
+                if (view == null) continue;
+                view.PlayerId = networkPlayer.PublicPlayerId;
+                view.SetEliminated(!networkPlayer.IsAlive);
+            }
+
+            foreach (var view in seatViews)
+            {
+                if (view == null) continue;
+                bool open = false;
+                if (view.IsAlive)
+                {
+                    switch (authority.CurrentPhase)
+                    {
+                        case MafiaGamePhase.IndividualTurns:
+                            open = view.PlayerId == authority.ActiveSpeakerPlayerId;
+                            break;
+                        case MafiaGamePhase.GroupDebate:
+                            open = true;
+                            break;
+                        case MafiaGamePhase.Night:
+                            open = localPlayer.HasPrivateRole &&
+                                (localPlayer.PrivateRole == MafiaRole.Mafia ||
+                                 localPlayer.PrivateRole == MafiaRole.Godfather) &&
+                                view.PlayerId == localPlayer.PublicPlayerId;
+                            break;
+                    }
+                }
+                view.SetMicrophoneOpen(open);
+            }
+        }
+
+        private MafiaSeatAvatar FindSeat(int seatIndex)
+        {
+            foreach (var view in seatViews)
+                if (view != null && view.SeatIndex == seatIndex) return view;
+            return null;
+        }
+
+        private void OnSeatSelected(int playerId)
+        {
+            selectedPlayerId = playerId;
+        }
+
+        private void EnsureStyles()
+        {
+            if (stylesReady) return;
+            panelTexture = MakeTexture(new Color(0.025f, 0.033f, 0.048f, 0.95f));
+            actionTexture = MakeTexture(new Color(0.48f, 0.30f, 0.10f, 0.98f));
+            panel = new GUIStyle(GUI.skin.box) { padding = new RectOffset(16, 16, 12, 12), normal = { background = panelTexture, textColor = Color.white } };
+            title = new GUIStyle(GUI.skin.label) { fontSize = 21, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.91f, 0.76f, 0.49f) } };
+            body = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true, normal = { textColor = new Color(0.91f, 0.89f, 0.82f) } };
+            muted = new GUIStyle(GUI.skin.label) { fontSize = 11, normal = { textColor = new Color(0.65f, 0.67f, 0.70f) } };
+            action = new GUIStyle(GUI.skin.button) { fontSize = 13, fontStyle = FontStyle.Bold, fixedHeight = 38, normal = { background = actionTexture, textColor = Color.white }, hover = { background = actionTexture, textColor = Color.white } };
+            stylesReady = true;
+        }
+
+        private static Texture2D MakeTexture(Color color)
+        {
+            var t = new Texture2D(1, 1);
+            t.SetPixel(0, 0, color);
+            t.Apply();
+            return t;
+        }
+
+        private void OnGUI()
+        {
+            EnsureStyles();
+            float width = Mathf.Min(430f, Screen.width - 36f);
+            float x = 18f;
+            float y = Screen.height - 174f;
+            GUI.Box(new Rect(x, y, width, 156f), GUIContent.none, panel);
+
+            if (authority == null || localPlayer == null)
+            {
+                GUI.Label(new Rect(x + 18, y + 14, width - 36, 28), "THE SYNDICATE", title);
+                GUI.Label(new Rect(x + 18, y + 50, width - 36, 42),
+                    "Waiting for Fusion NetworkRunner, State Authority and your player object.", body);
+                GUI.Label(new Rect(x + 18, y + 112, width - 36, 20), "NETWORK SESSION NOT READY", muted);
+                return;
+            }
+
+            GUI.Label(new Rect(x + 18, y + 12, width - 36, 28), PhaseLabel(authority.CurrentPhase), title);
+            string role = localPlayer.HasPrivateRole ? localPlayer.PrivateRole.ToString().ToUpperInvariant() : "ASSIGNING ROLE";
+            GUI.Label(new Rect(x + 18, y + 42, width - 36, 22), "YOUR ROLE  •  " + role, body);
+            string selected = selectedPlayerId > 0 ? "Selected seat: " + selectedPlayerId : "Click a seated character to select a target.";
+            GUI.Label(new Rect(x + 18, y + 68, width - 36, 20), selected, muted);
+
+            float buttonX = x + 18;
+            float buttonY = y + 104;
+            if (authority.CurrentPhase == MafiaGamePhase.Night && localPlayer.HasPrivateRole)
+            {
+                int actionValue = NightActionFor(localPlayer.PrivateRole);
+                if (actionValue > 0 && selectedPlayerId > 0 &&
+                    GUI.Button(new Rect(buttonX, buttonY, width - 36, 38), "CONFIRM NIGHT ACTION", action))
+                    authority.RPC_SubmitNightAction(selectedPlayerId, actionValue);
+                else if (actionValue == 0)
+                    GUI.Label(new Rect(buttonX, buttonY + 8, width - 36, 22), "The city sleeps. Wait for dawn.", muted);
+            }
+            else if (authority.CurrentPhase == MafiaGamePhase.Voting)
+            {
+                if (selectedPlayerId > 0 &&
+                    GUI.Button(new Rect(buttonX, buttonY, (width - 48) * 0.66f, 38), "CAST VOTE", action))
+                    authority.RPC_CastVote(selectedPlayerId);
+                if (GUI.Button(new Rect(buttonX + (width - 48) * 0.68f, buttonY, (width - 48) * 0.32f, 38), "SKIP", action))
+                    authority.RPC_CastVote(-2);
+            }
+            else if (authority.CurrentPhase == MafiaGamePhase.IndividualTurns)
+            {
+                GUI.Label(new Rect(buttonX, buttonY + 8, width - 36, 22),
+                    "Speaking: player " + authority.ActiveSpeakerPlayerId + "  •  60 seconds", muted);
+            }
+            else if (authority.CurrentPhase == MafiaGamePhase.GameOver)
+            {
+                GUI.Label(new Rect(buttonX, buttonY + 8, width - 36, 22),
+                    authority.GameWinnerValue == 1 ? "THE SYNDICATE WINS" : "THE TOWN WINS", body);
+            }
+            else
+            {
+                GUI.Label(new Rect(buttonX, buttonY + 8, width - 36, 22), "Follow the phase instructions and wait for your turn.", muted);
+            }
+        }
+
+        private static int NightActionFor(MafiaRole role)
+        {
+            switch (role)
+            {
+                case MafiaRole.Mafia:
+                case MafiaRole.Godfather: return (int)NightActionType.Assassinate;
+                case MafiaRole.Doctor: return (int)NightActionType.Protect;
+                case MafiaRole.Detective: return (int)NightActionType.Investigate;
+                default: return 0;
+            }
+        }
+
+        private static string PhaseLabel(MafiaGamePhase phase)
+        {
+            switch (phase)
+            {
+                case MafiaGamePhase.Lobby: return "PRIVATE LOBBY";
+                case MafiaGamePhase.RoleReveal: return "YOUR SECRET ROLE";
+                case MafiaGamePhase.Night: return "THE CITY SLEEPS";
+                case MafiaGamePhase.IndividualTurns: return "INDIVIDUAL TURN";
+                case MafiaGamePhase.GroupDebate: return "OPEN DEBATE";
+                case MafiaGamePhase.Voting: return "VOTING";
+                default: return "GAME OVER";
+            }
+        }
+    }
+}
+#endif
