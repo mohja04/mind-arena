@@ -15,6 +15,7 @@ namespace SyndicateMafia.Editor
         public static void Build()
         {
             Directory.CreateDirectory("Assets/_SyndicateMafia/Scenes");
+            Directory.CreateDirectory("Assets/_SyndicateMafia/Materials");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("THE_SYNDICATE_SPEAKEASY");
             var wood = Mat("Mahogany", new Color(0.105f, 0.045f, 0.026f), 0.22f);
@@ -292,13 +293,24 @@ namespace SyndicateMafia.Editor
             Shader shader = urpActive
                 ? (Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"))
                 : (Shader.Find("Standard") ?? Shader.Find("Universal Render Pipeline/Lit"));
-            var material = new Material(shader) { name = name, color = color };
+            string safeName = name.Replace(" ", "_").Replace("/", "_");
+            string assetPath = "Assets/_SyndicateMafia/Materials/" + safeName + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+            if (material == null)
+            {
+                material = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(material, assetPath);
+            }
+            material.shader = shader;
+            material.color = color;
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
             if (emission > 0f && material.HasProperty("_EmissionColor"))
             {
                 material.EnableKeyword("_EMISSION");
                 material.SetColor("_EmissionColor", color * emission);
             }
+            else material.DisableKeyword("_EMISSION");
+            EditorUtility.SetDirty(material);
             return material;
         }
 
