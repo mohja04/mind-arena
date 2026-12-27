@@ -3,6 +3,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using SyndicateMafia.Client;
 #if PHOTON_FUSION
 using Photon.Fusion;
@@ -20,6 +22,7 @@ namespace SyndicateMafia.Editor
         {
             EnsureAssetFolder("Assets/_SyndicateMafia/Scenes");
             EnsureAssetFolder("Assets/_SyndicateMafia/Materials");
+            EnsureUrpPipeline();
 #if PHOTON_FUSION
             EnsureAssetFolder("Assets/_SyndicateMafia/Prefabs");
             var authorityPrefab = CreateNetworkPrefab("PF_MafiaGameAuthority", "Assets/_SyndicateMafia/Prefabs/PF_MafiaGameAuthority.prefab", true);
@@ -320,6 +323,34 @@ namespace SyndicateMafia.Editor
             cameraObject.AddComponent<AudioListener>();
         }
 
+
+
+        private static void EnsureUrpPipeline()
+        {
+            EnsureAssetFolder("Assets/_SyndicateMafia/Rendering");
+            const string rendererPath = "Assets/_SyndicateMafia/Rendering/Syndicate_URP_Renderer.asset";
+            const string pipelinePath = "Assets/_SyndicateMafia/Rendering/Syndicate_URP.asset";
+
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath);
+            if (pipeline == null)
+            {
+                var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+                if (renderer == null)
+                {
+                    renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                    renderer.name = "Syndicate URP Renderer";
+                    AssetDatabase.CreateAsset(renderer, rendererPath);
+                }
+                pipeline = UniversalRenderPipelineAsset.Create(renderer);
+                pipeline.name = "Syndicate URP";
+                AssetDatabase.CreateAsset(pipeline, pipelinePath);
+            }
+
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            QualitySettings.renderPipeline = pipeline;
+            EditorUtility.SetDirty(pipeline);
+            AssetDatabase.SaveAssets();
+        }
 
         private static void EnsureAssetFolder(string assetFolder)
         {
