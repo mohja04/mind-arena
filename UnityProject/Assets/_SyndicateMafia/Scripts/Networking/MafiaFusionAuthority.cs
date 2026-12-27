@@ -57,8 +57,8 @@ namespace SyndicateMafia.Networking
         public bool ServerRegisterPlayer(PlayerRef player, int playerId, int seatIndex,
             MafiaPlayerNetworkObject playerObject)
         {
-            if (!Object.HasStateAuthority || playerId <= 0 || seatIndex < 0 || seatIndex >= 16 ||
-                playerObject == null)
+            if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Lobby ||
+                playerId <= 0 || seatIndex < 0 || seatIndex >= 16 || playerObject == null)
                 return false;
             if (playerIds.ContainsKey(player) || playerObjects.ContainsKey(playerId) ||
                 seatByPlayer.ContainsValue(seatIndex)) return false;
@@ -73,6 +73,28 @@ namespace SyndicateMafia.Networking
             if (turnRules == null) turnRules = new MafiaTurnRules();
             voteRules.RegisterPlayer(playerId, seatIndex);
             return true;
+        }
+
+
+        /// <summary>Call from trusted Fusion player-left handling, never from client UI.</summary>
+        public void ServerUnregisterPlayer(PlayerRef player)
+        {
+            if (!Object.HasStateAuthority || !playerIds.TryGetValue(player, out int playerId)) return;
+            playerIds.Remove(player);
+            alivePlayers.Remove(playerId);
+            playerObjects.Remove(playerId);
+            serverRoles.Remove(playerId);
+            seatByPlayer.Remove(playerId);
+            if (nightRules != null) nightRules.RemovePlayer(playerId);
+            if (voteRules != null) voteRules.RemovePlayer(playerId);
+            if (turnRules != null) turnRules.Remove(playerId);
+            if (ActiveSpeakerPlayerId == playerId)
+            {
+                ActiveSpeakerPlayerId = -1;
+                if (CurrentPhase == MafiaGamePhase.IndividualTurns) StartNextIndividualTurn();
+            }
+            if (CurrentPhase != MafiaGamePhase.Lobby && alivePlayers.Count > 0) CheckWin();
+            else if (alivePlayers.Count == 0) FinishGame();
         }
 
         public void ServerSetSettings(MafiaRoomSettings value)
