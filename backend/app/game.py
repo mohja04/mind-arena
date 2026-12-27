@@ -3,6 +3,7 @@ from typing import Dict, Set
 
 ROOMS: Dict[str, dict] = {}
 CONNECTIONS: Dict[str, Set] = {}
+VOICE_CONNECTIONS: Dict[str, dict] = {}
 
 def make_code():
     alphabet = string.ascii_uppercase + "23456789"
@@ -28,7 +29,7 @@ def public_state(code):
         "code": code, "status": room["status"], "phase": room["phase"], "mode": room.get("mode", "rooms"),
         "round": room["round"], "host_id": room["host_id"],
         "players": [{"id": p["id"], "name": p["name"], "alive": p["alive"],
-                     "is_host": p["id"] == room["host_id"],
+                     "is_host": p["id"] == room["host_id"], "mic_enabled": p.get("mic_enabled", False), "hand_raised": p.get("hand_raised", False), "revealed_role": p.get("role") if not p["alive"] else None,
                      "has_acted": p["id"] in (room["night_actions"] if room["phase"] == "night" else room["votes"])}
                     for p in players],
         "alive_count": sum(p["alive"] for p in players),
@@ -40,7 +41,7 @@ def public_state(code):
 def new_room(name):
     code = make_code()
     pid = "p_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=12))
-    ROOMS[code] = {"host_id": pid, "players": {pid: {"id": pid, "name": name[:24], "alive": True, "joined_at": time.time()}},
+    ROOMS[code] = {"host_id": pid, "players": {pid: {"id": pid, "name": name[:24], "alive": True, "joined_at": time.time(), "mic_enabled": False, "hand_raised": False}},
                    "status": "lobby", "phase": "lobby", "round": 1, "night_actions": {}, "votes": {},
                    "last_event": None, "winner": None, "mode": "rooms"}
     CONNECTIONS[code] = set()
@@ -52,7 +53,7 @@ def join_room(code, name):
     if room["status"] != "lobby": raise ValueError("GAME_ALREADY_STARTED")
     if len(room["players"]) >= 15: raise ValueError("ROOM_FULL")
     pid = "p_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=12))
-    room["players"][pid] = {"id": pid, "name": name[:24], "alive": True, "joined_at": time.time()}
+    room["players"][pid] = {"id": pid, "name": name[:24], "alive": True, "joined_at": time.time(), "mic_enabled": False, "hand_raised": False}
     return code.upper(), pid
 
 def start_room(code, pid):
@@ -148,7 +149,7 @@ def new_bot_room(name):
     bot_names = ["ليلى", "آدم", "سارة", "يوسف"]
     for bot_name in bot_names:
         bot_id = "bot_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=10))
-        room["players"][bot_id] = {"id": bot_id, "name": bot_name, "alive": True, "joined_at": time.time(), "is_bot": True}
+        room["players"][bot_id] = {"id": bot_id, "name": bot_name, "alive": True, "joined_at": time.time(), "is_bot": True, "mic_enabled": False, "hand_raised": False}
     ids = list(room["players"])
     random.shuffle(ids)
     roles = ["mafia", "doctor", "detective", "citizen", "citizen"]
