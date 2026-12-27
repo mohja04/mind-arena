@@ -128,7 +128,7 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str):
                     cast_vote(code, player_id, data.get("target_id")); await broadcast(code)
                 elif kind == "set_mic":
                     player = ROOMS[code]["players"][player_id]
-                    player["mic_enabled"] = bool(data.get("enabled")) and player["alive"] and ROOMS[code].get("speaker_id") == player_id
+                    player["mic_enabled"] = bool(data.get("enabled")) and player["alive"] and player.get("silenced_round") != ROOMS[code].get("round") and ROOMS[code].get("speaker_id") == player_id
                     await broadcast(code)
                 elif kind == "set_hand":
                     ROOMS[code]["players"][player_id]["hand_raised"] = bool(data.get("raised"))
