@@ -179,3 +179,87 @@ button:focus-visible,input:focus-visible{outline:2px solid #e2b36c;outline-offse
 .mafia-avatar .mafia-cap{z-index:3;top:0;left:5px;width:63px;height:19px;border-radius:50% 50% 18% 18%;background:linear-gradient(100deg,#76533a,#1b1512 72%);border-bottom:2px solid #a4774c}
 .mafia-avatar .leather-coat{z-index:3;bottom:-16px;left:-2px;width:78px;height:35px;background:linear-gradient(90deg,#171311,#403025,#0a0b0d)}
 @media(max-width:680px){.cartoon-avatar{width:65px;height:76px}.seat{width:112px;min-height:112px}}
+
+
+/* MAFIA ARENA — cinematic visual overhaul */
+:root{color-scheme:dark;--gold:#e7bd79;--wine:#8e3438;--ink:#090a0e;--panel:rgba(13,15,20,.88)}
+html{background:#07080b}
+body{background:#07080b;color:#f6f0e8}
+.app{min-height:100vh;overflow:hidden;background:
+ linear-gradient(90deg,rgba(4,6,10,.82) 0%,rgba(5,7,11,.52) 48%,rgba(4,5,9,.84) 100%),
+ linear-gradient(0deg,rgba(4,5,8,.82),rgba(4,5,8,.12) 55%,rgba(4,5,8,.56)),
+ url("https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2600&q=90") center 46%/cover fixed no-repeat}
+.app:before{z-index:-1;background:radial-gradient(ellipse at 50% 40%,transparent 0,rgba(0,0,0,.18) 45%,rgba(0,0,0,.72) 100%)}
+.top{max-width:1440px;height:82px;padding:0 clamp(20px,5vw,76px);border-bottom:1px solid #d7b47b38;background:linear-gradient(180deg,#050608c9,#05060855);backdrop-filter:blur(16px)}
+.brand{font-size:21px;letter-spacing:3px;color:#fff}
+.brand svg{width:25px;height:25px;color:var(--gold)}
+.brand b{color:var(--gold)}
+.brand small{color:#b7a58d;letter-spacing:4px;font-size:8px}
+.live{color:#e7c994}
+.lang{background:#101116c9;border-color:#c49b633d}
+.landing{max-width:1440px;min-height:calc(100vh - 82px);padding:clamp(36px,6vw,92px) clamp(20px,5vw,76px) 30px;grid-template-columns:minmax(0,1.15fr) minmax(340px,.78fr);gap:clamp(30px,7vw,110px)}
+.hero{max-width:760px}
+.hero>small{display:inline-flex;padding:10px 14px;border:1px solid #d5ad6a66;border-radius:99px;background:#090a0db0;color:#e8c58c;letter-spacing:2.5px}
+.hero h1{font-size:clamp(54px,7.5vw,104px);line-height:1.12;letter-spacing:-2.5px;margin:28px 0 20px;text-shadow:0 12px 48px #000}
+.hero em{color:#e8b86f;text-shadow:0 0 34px #bd804655}
+.hero p{font-size:clamp(16px,1.5vw,20px);color:#e0d3c2;max-width:540px;line-height:1.9}
+.facts{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:32px;color:#e6d0ad;font-size:12px}
+.hero blockquote{margin-top:48px;color:#d1bfa7;border-inline-start-color:#c18a50}
+.entry{max-width:510px;justify-self:end;padding:clamp(25px,3vw,40px);border-radius:20px;background:linear-gradient(145deg,rgba(20,20,24,.96),rgba(7,8,12,.94));border:1px solid #d5ad6a70;box-shadow:0 32px 100px #000b,0 0 55px #a46b3220,inset 0 1px #fff2;backdrop-filter:blur(24px)}
+.entry>small{color:#e6b978;letter-spacing:2.5px}
+.entry h2{font-size:clamp(22px,2.4vw,29px);margin:17px 0 25px;color:#fff4e5}
+.entry label{color:#d7c5ad}
+.entry input,.join input{min-height:52px;padding:14px 16px;background:#08090df2;border:1px solid #72583e;border-radius:10px;font-size:15px}
+.primary{min-height:54px;margin-top:18px;border:1px solid #edc47f;background:linear-gradient(110deg,#702a2d,#9d5038 55%,#bd8849);box-shadow:0 10px 32px #7c303844;color:#fff8ed;font-size:14px;letter-spacing:.2px}
+.primary:hover{transform:translateY(-2px);box-shadow:0 14px 38px #9e5d3e55}
+.mode-options{gap:14px;margin-top:26px}
+.mode-card{min-height:112px;padding:20px;border-radius:15px;background:linear-gradient(115deg,#422a27e8,#12151ceF 72%);border:1px solid #d2a36377;box-shadow:0 12px 28px #0006}
+.mode-card:hover{transform:translateY(-3px);border-color:#f0c77f;box-shadow:0 18px 38px #0009,0 0 22px #bb814333}
+.mode-icon{width:58px;height:58px;border:1px solid #e1b87566;background:#d5a35b1c;color:#f0c77f}
+.mode-card b{font-size:17px;color:#fff2df}
+.mode-card small{font-size:12px;color:#c9b9a7}
+.back-mode{color:#e8bd7a}
+.join button{background:#33231e;border-color:#a67b4d;color:#f7d8a7}
+.landing footer{color:#d0bda4}
+.game{max-width:1440px;padding:30px clamp(16px,4vw,60px)}
+.gamehead{padding:18px 22px;border:1px solid #d5ad6a4a;border-radius:16px;background:#090b10c9;backdrop-filter:blur(14px);box-shadow:0 12px 35px #0006}
+.gamehead h1{font-size:30px}
+.gamehead h1 b{color:#edc47f}
+.game-tools button{min-height:43px;padding:10px 14px;border-radius:10px;background:#11131adf;border-color:#d2a86a55;font-size:12px}
+.council-wrap{border-radius:22px;background:linear-gradient(145deg,rgba(8,11,16,.92),rgba(23,15,15,.91));border:1px solid #d2a86a77;box-shadow:0 28px 80px #000a,inset 0 1px #fff2}
+.council-heading h2{font-size:26px;color:#fff0dc}
+.council-stage{padding-top:18px}
+.council{width:760px;height:690px}
+.council:before{width:590px;height:590px;border:1px solid #e4bd8050;box-shadow:0 0 0 18px #d0a3660b,0 0 90px #b47a3b24}
+.council-table{width:270px;height:270px;border:10px solid #765235;background:radial-gradient(ellipse at 38% 30%,#68503b,#241b18 62%,#090b10);box-shadow:0 0 0 4px #17110d,0 22px 65px #000d,inset 0 0 38px #000b}
+.table-emblem{width:68px;height:68px;border-color:#e1b978;background:#211a16;color:#efc77f}
+.council-table b{font-size:18px;color:#f7dfbb}
+.seat{transform:rotate(var(--angle)) translateY(-285px) rotate(calc(0deg - var(--angle))}
+.cartoon-avatar{width:88px;height:102px;border-radius:26px 26px 17px 17px;border:2px solid #d5b078;box-shadow:0 10px 32px #000d,0 0 0 4px #111319}
+.portrait-face{filter:saturate(.95) contrast(1.1)}
+.seat-name{font-size:12px;padding:5px 11px;background:#090b10f2;border-color:#c39a5f99}
+.seat-status{height:23px;background:#080a0fee;border-color:#ffffff32}
+.seat .mic-live{color:#70e3a4!important}
+.seat .mic-muted{color:#ef8b82!important}
+.seat-mafia .cartoon-avatar{border-color:#d65d51;box-shadow:0 0 26px #a6312d88,0 8px 28px #000}
+.mafia-avatar .leather-hood{width:62px;height:73px;left:11px;border-color:#966844}
+.mafia-avatar .mafia-cap{width:70px;height:21px;left:7px;background:linear-gradient(100deg,#805b3d,#201613 72%);border-bottom-color:#bd8c58}
+.council-legend{font-size:11px;color:#d4c1a7;gap:22px}
+.voice-footnote{font-size:11px;color:#c1b09a}
+.play{border-radius:20px;background:linear-gradient(145deg,rgba(16,17,22,.95),rgba(7,8,12,.94));border:1px solid #d3a86b55;box-shadow:0 24px 70px #0009}
+.phase{border-bottom-color:#d3a86b44}
+.phase>span{background:#38251f;color:#f0c77f}
+.phase b{font-size:19px}
+.speaker-turn{border-radius:18px;border-color:#e2b86e99;background:linear-gradient(120deg,#35231f,#111319 75%);box-shadow:0 16px 40px #0009,0 0 28px #c08b4220}
+.turn-clock{border-color:#e3b66f}
+.turn-clock span{color:#ffda94}
+.day,.event,.notice{border-radius:13px;background:#090b10d9;border-color:#d2a86a3d;padding:18px}
+.targets button{border-radius:11px;background:#17171aeF;border-color:#765b42;min-height:50px}
+.targets button.chosen{background:linear-gradient(120deg,#783437,#8e6538);border-color:#efc77f}
+.role{border-radius:15px;box-shadow:0 10px 30px #0006}
+.deal-overlay{background:radial-gradient(ellipse at center,#251a18f7,#030407fa 72%)}
+.deal-caption{font-size:16px;color:#f0ca8a}
+.deal-deck span{width:86px;height:124px;border-radius:12px;background:linear-gradient(145deg,#49332a,#0c1018);border:2px solid #e0b879;box-shadow:0 18px 48px #000c}
+.deal-personal-card{width:230px;height:300px;border-radius:18px;border-color:#f0cb88;background:radial-gradient(ellipse at 50% 25%,#64432e,#10131a 78%);box-shadow:0 0 65px #d19b4d44}
+@media(max-width:900px){.landing{grid-template-columns:1fr;gap:32px}.entry{justify-self:stretch;max-width:650px}.hero{max-width:760px}.layout{grid-template-columns:1fr}.council{transform:scale(.88);transform-origin:top center;margin-bottom:-78px}}
+@media(max-width:600px){.app{background-attachment:scroll;background-position:center top}.top{height:68px;padding:0 15px}.brand{font-size:15px}.brand small{margin-inline-start:34px}.landing{padding:32px 15px 24px}.hero h1{font-size:clamp(44px,12vw,64px)}.hero p{font-size:15px}.entry{padding:22px}.game{padding:18px 10px}.gamehead{padding:14px;align-items:flex-start;flex-direction:column}.game-tools{justify-content:flex-start}.council-wrap{padding:16px 7px}.council{transform:scale(.69);transform-origin:top center;margin-bottom:-210px}.council-stage{justify-content:flex-start}.council-heading h2{font-size:20px}.play{padding:16px}.deal-personal-card{width:205px;height:270px}}
