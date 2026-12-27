@@ -7,134 +7,265 @@ using UnityEngine;
 
 namespace SyndicateMafia.Networking
 {
-    /// <summary>
-    /// Fusion 2 State Authority adapter. Add this component to a scene NetworkObject.
-    /// Assign player NetworkObjects and register roles on the server after authenticated join.
-    /// Secret roles/rules are deliberately held in ordinary server memory, never [Networked].
-    /// </summary>
+    /// <summary>Fusion State Authority owns all public transitions and all secret game rules.</summary>
     public sealed class MafiaFusionAuthority : NetworkBehaviour
     {
         [Networked] public int CurrentPhaseValue { get; set; }
         [Networked] public TickTimer PhaseTimer { get; set; }
         [Networked] public int ActiveSpeakerPlayerId { get; set; }
         [Networked] public NetworkBool NightResolved { get; set; }
+        [Networked] public int GameWinnerValue { get; set; } // 0 none, 1 Syndicate, 2 Town
+        [Networked] public int VoteTally0 { get; set; }
+        [Networked] public int VoteTally1 { get; set; }
+        [Networked] public int VoteTally2 { get; set; }
+        [Networked] public int VoteTally3 { get; set; }
+        [Networked] public int VoteTally4 { get; set; }
+        [Networked] public int VoteTally5 { get; set; }
+        [Networked] public int VoteTally6 { get; set; }
+        [Networked] public int VoteTally7 { get; set; }
+        [Networked] public int VoteTally8 { get; set; }
+        [Networked] public int VoteTally9 { get; set; }
+        [Networked] public int VoteTally10 { get; set; }
+        [Networked] public int VoteTally11 { get; set; }
+        [Networked] public int VoteTally12 { get; set; }
+        [Networked] public int VoteTally13 { get; set; }
+        [Networked] public int VoteTally14 { get; set; }
+        [Networked] public int VoteTally15 { get; set; }
+        [Networked] public int SkipVoteTally { get; set; }
 
         private readonly Dictionary<PlayerRef, int> playerIds = new Dictionary<PlayerRef, int>();
-        private readonly Dictionary<int, MafiaPlayerNetworkObject> playerObjects =
-            new Dictionary<int, MafiaPlayerNetworkObject>();
+        private readonly Dictionary<int, MafiaPlayerNetworkObject> playerObjects = new Dictionary<int, MafiaPlayerNetworkObject>();
         private readonly Dictionary<int, MafiaRole> serverRoles = new Dictionary<int, MafiaRole>();
+        private readonly Dictionary<int, int> seatByPlayer = new Dictionary<int, int>();
         private readonly HashSet<int> alivePlayers = new HashSet<int>();
         private NightPhaseRules nightRules;
+        private MafiaVoteRules voteRules;
+        private MafiaTurnRules turnRules;
         private MafiaRoomSettings settings;
 
         public MafiaGamePhase CurrentPhase => (MafiaGamePhase)CurrentPhaseValue;
 
         public override void Spawned()
         {
-            if (Object.HasStateAuthority)
-            {
-                CurrentPhaseValue = (int)MafiaGamePhase.Lobby;
-                ActiveSpeakerPlayerId = -1;
-                NightResolved = false;
-            }
+            if (!Object.HasStateAuthority) return;
+            CurrentPhaseValue = (int)MafiaGamePhase.Lobby;
+            ActiveSpeakerPlayerId = -1;
+            NightResolved = false;
+            GameWinnerValue = 0;
         }
 
-        /// <summary>Call only on State Authority after validating the authenticated Fusion player.</summary>
-        public bool ServerRegisterPlayer(PlayerRef player, int playerId, MafiaRole role,
-            MafiaPlayerNetworkObject playerObject)
+        public bool ServerRegisterPlayer(PlayerRef player, int playerId, int seatIndex,
+            MafiaRole role, MafiaPlayerNetworkObject playerObject)
         {
-            if (!Object.HasStateAuthority || playerId <= 0 || playerObject == null)
+            if (!Object.HasStateAuthority || playerId <= 0 || seatIndex < 0 || seatIndex >= 16 ||
+                playerObject == null || role < MafiaRole.Citizen || role > MafiaRole.Detective)
                 return false;
-            if (playerIds.ContainsKey(player) || playerObjects.ContainsKey(playerId))
-                return false;
+            if (playerIds.ContainsKey(player) || playerObjects.ContainsKey(playerId) ||
+                seatByPlayer.ContainsValue(seatIndex)) return false;
 
             playerIds.Add(player, playerId);
             playerObjects.Add(playerId, playerObject);
             serverRoles.Add(playerId, role);
+            seatByPlayer.Add(playerId, seatIndex);
             alivePlayers.Add(playerId);
+            playerObject.ServerInitializePublicState(playerId, seatIndex);
             if (nightRules == null) nightRules = new NightPhaseRules();
+            if (voteRules == null) voteRules = new MafiaVoteRules();
+            if (turnRules == null) turnRules = new MafiaTurnRules();
             nightRules.RegisterPlayer(playerId, role);
+            voteRules.RegisterPlayer(playerId, seatIndex);
             playerObject.ServerSendPrivateRole(role);
-            return true;
-        }
-
-        public bool ServerStartNight()
-        {
-            if (!Object.HasStateAuthority || alivePlayers.Count < 3) return false;
-            nightRules.ResetForNextNight();
-            CurrentPhaseValue = (int)MafiaGamePhase.Night;
-            PhaseTimer = TickTimer.CreateFromSeconds(Runner, settings != null ? settings.NightSeconds : 30);
-            ActiveSpeakerPlayerId = -1;
-            NightResolved = false;
             return true;
         }
 
         public void ServerSetSettings(MafiaRoomSettings value)
         {
-            if (!Object.HasStateAuthority || value == null || !value.IsValid(out _)) return;
-            settings = value;
+            if (Object.HasStateAuthority && value != null && value.IsValid(out _))
+                settings = value;
         }
 
-        /// <summary>Client request. Sender identity comes from Fusion RpcInfo, never client arguments.</summary>
+        public bool ServerStartMatch()
+        {
+            if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Lobby ||
+                settings == null || !settings.IsValid(out _) || alivePlayers.Count < 6 ||
+                alivePlayers.Count > settings.MaxPlayers) return false;
+            GameWinnerValue = 0;
+            StartNight();
+            return true;
+        }
+
+        private void StartNight()
+        {
+            if (nightRules == null || alivePlayers.Count < 3) { FinishGame(); return; }
+            nightRules.ResetForNextNight();
+            CurrentPhaseValue = (int)MafiaGamePhase.Night;
+            PhaseTimer = TickTimer.CreateFromSeconds(Runner, settings.NightSeconds);
+            ActiveSpeakerPlayerId = -1;
+            NightResolved = false;
+        }
+
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
         public void RPC_SubmitNightAction(int targetPlayerId, int actionValue, RpcInfo info = default)
         {
-            if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Night) return;
-            if (!playerIds.TryGetValue(info.Source, out int actorId)) return;
-            if (actionValue < (int)NightActionType.Assassinate ||
-                actionValue > (int)NightActionType.Investigate) return;
-            if (!alivePlayers.Contains(actorId) || !alivePlayers.Contains(targetPlayerId)) return;
+            if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Night ||
+                !playerIds.TryGetValue(info.Source, out int actorId) ||
+                actionValue < (int)NightActionType.Assassinate ||
+                actionValue > (int)NightActionType.Investigate ||
+                !alivePlayers.Contains(actorId) || !alivePlayers.Contains(targetPlayerId)) return;
 
             var action = (NightActionType)actionValue;
             if (!nightRules.TrySubmit(actorId, targetPlayerId, action, out _)) return;
-
             if (action == NightActionType.Investigate)
             {
                 bool result = nightRules.GetInvestigationResultForDetective(actorId, targetPlayerId);
                 if (playerObjects.TryGetValue(actorId, out var detectiveObject))
                     detectiveObject.ServerSendInvestigationResult(result);
             }
-
-            if (action == NightActionType.Assassinate)
+            else if (action == NightActionType.Assassinate)
             {
-                // Send coordination only to Syndicate InputAuthorities; never to the public room.
                 foreach (var pair in playerObjects)
-                {
-                    if (serverRoles.TryGetValue(pair.Key, out var teammateRole) &&
-                        (teammateRole == MafiaRole.Mafia || teammateRole == MafiaRole.Godfather))
+                    if (serverRoles.TryGetValue(pair.Key, out var r) &&
+                        (r == MafiaRole.Mafia || r == MafiaRole.Godfather))
                         pair.Value.ServerSendMafiaTeamSelection(actorId, targetPlayerId);
-                }
             }
-
-            // Never broadcast actor/target/action to all clients: that would reveal the actor's role.
         }
 
         public bool ServerResolveNight()
         {
             if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Night || NightResolved)
                 return false;
-
             int victim = nightRules.ResolveAssassinationTarget();
-            if (victim > 0 && nightRules.ShouldEliminate(victim))
-            {
-                alivePlayers.Remove(victim);
-                if (playerObjects.TryGetValue(victim, out var victimObject))
-                    victimObject.IsAlive = false;
-                nightRules.SetPlayerAlive(victim, false);
-            }
-
+            if (victim > 0 && nightRules.ShouldEliminate(victim)) EliminatePlayer(victim);
             NightResolved = true;
-            CurrentPhaseValue = (int)MafiaGamePhase.IndividualTurns;
-            PhaseTimer = TickTimer.CreateFromSeconds(Runner,
-                settings != null ? settings.IndividualTurnSeconds : 30);
+            if (CheckWin()) return true;
+            BeginIndividualTurns();
             return true;
+        }
+
+        private void BeginIndividualTurns()
+        {
+            turnRules.Begin(alivePlayers, seatByPlayer);
+            CurrentPhaseValue = (int)MafiaGamePhase.IndividualTurns;
+            StartNextIndividualTurn();
+        }
+
+        private void StartNextIndividualTurn()
+        {
+            ActiveSpeakerPlayerId = turnRules.Next();
+            if (ActiveSpeakerPlayerId > 0)
+                PhaseTimer = TickTimer.CreateFromSeconds(Runner, settings.IndividualTurnSeconds);
+            else
+            {
+                ActiveSpeakerPlayerId = -1;
+                CurrentPhaseValue = (int)MafiaGamePhase.GroupDebate;
+                PhaseTimer = TickTimer.CreateFromSeconds(Runner, settings.GroupDebateSeconds);
+            }
+        }
+
+        public bool ServerStartVoting()
+        {
+            if (!Object.HasStateAuthority ||
+                (CurrentPhase != MafiaGamePhase.GroupDebate && CurrentPhase != MafiaGamePhase.IndividualTurns))
+                return false;
+            ActiveSpeakerPlayerId = -1;
+            voteRules.BeginVoting(settings.AllowSkipVote);
+            ClearVoteTallies();
+            CurrentPhaseValue = (int)MafiaGamePhase.Voting;
+            PhaseTimer = TickTimer.CreateFromSeconds(Runner, settings.VotingSeconds);
+            return true;
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        public void RPC_CastVote(int targetPlayerId, RpcInfo info = default)
+        {
+            if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Voting ||
+                !playerIds.TryGetValue(info.Source, out int voterId)) return;
+            if (!voteRules.TryCastVote(voterId, targetPlayerId, out _)) return;
+            PublishVoteTallies();
+            if (voteRules.AllAlivePlayersVoted())
+                PhaseTimer = TickTimer.CreateFromSeconds(Runner, 1.5f);
+        }
+
+        private void PublishVoteTallies()
+        {
+            int[] t = voteRules.GetPublicSeatTally();
+            VoteTally0=t[0]; VoteTally1=t[1]; VoteTally2=t[2]; VoteTally3=t[3];
+            VoteTally4=t[4]; VoteTally5=t[5]; VoteTally6=t[6]; VoteTally7=t[7];
+            VoteTally8=t[8]; VoteTally9=t[9]; VoteTally10=t[10]; VoteTally11=t[11];
+            VoteTally12=t[12]; VoteTally13=t[13]; VoteTally14=t[14]; VoteTally15=t[15];
+            SkipVoteTally = voteRules.GetSkipCount();
+        }
+
+        private void ClearVoteTallies()
+        {
+            VoteTally0=VoteTally1=VoteTally2=VoteTally3=0;
+            VoteTally4=VoteTally5=VoteTally6=VoteTally7=0;
+            VoteTally8=VoteTally9=VoteTally10=VoteTally11=0;
+            VoteTally12=VoteTally13=VoteTally14=VoteTally15=0;
+            SkipVoteTally=0;
+        }
+
+        private void ResolveVoting()
+        {
+            int eliminated = voteRules.Resolve();
+            if (eliminated > 0) EliminatePlayer(eliminated);
+            if (CheckWin()) return;
+            StartNight();
+        }
+
+        private void EliminatePlayer(int playerId)
+        {
+            if (!alivePlayers.Remove(playerId)) return;
+            nightRules.SetPlayerAlive(playerId, false);
+            voteRules.SetPlayerAlive(playerId, false);
+            if (playerObjects.TryGetValue(playerId, out var obj)) obj.IsAlive = false;
+        }
+
+        private bool CheckWin()
+        {
+            int syndicate = 0, town = 0;
+            foreach (int id in alivePlayers)
+            {
+                if (serverRoles.TryGetValue(id, out var role) &&
+                    (role == MafiaRole.Mafia || role == MafiaRole.Godfather)) syndicate++;
+                else town++;
+            }
+            if (syndicate == 0) { GameWinnerValue = 2; FinishGame(); return true; }
+            if (syndicate >= town) { GameWinnerValue = 1; FinishGame(); return true; }
+            return false;
+        }
+
+        private void FinishGame()
+        {
+            ActiveSpeakerPlayerId = -1;
+            CurrentPhaseValue = (int)MafiaGamePhase.GameOver;
+            PhaseTimer = TickTimer.None;
+        }
+
+        /// <summary>Voice adapter must enforce this through trusted Agora tokens/server policy.</summary>
+        public bool ServerMayPublishVoice(int playerId)
+        {
+            if (!alivePlayers.Contains(playerId)) return false;
+            if (CurrentPhase == MafiaGamePhase.IndividualTurns)
+                return playerId == ActiveSpeakerPlayerId;
+            if (CurrentPhase == MafiaGamePhase.GroupDebate || CurrentPhase == MafiaGamePhase.Voting)
+                return true;
+            if (CurrentPhase == MafiaGamePhase.Night)
+                return serverRoles.TryGetValue(playerId, out var role) &&
+                    (role == MafiaRole.Mafia || role == MafiaRole.Godfather);
+            return false;
         }
 
         public override void FixedUpdateNetwork()
         {
             if (!Object.HasStateAuthority || !PhaseTimer.Expired(Runner)) return;
-            if (CurrentPhase == MafiaGamePhase.Night)
-                ServerResolveNight();
+            switch (CurrentPhase)
+            {
+                case MafiaGamePhase.Night: ServerResolveNight(); break;
+                case MafiaGamePhase.IndividualTurns: StartNextIndividualTurn(); break;
+                case MafiaGamePhase.GroupDebate: ServerStartVoting(); break;
+                case MafiaGamePhase.Voting: ResolveVoting(); break;
+            }
         }
     }
 }
