@@ -1,0 +1,333 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using SyndicateMafia.Client;
+
+namespace SyndicateMafia.Editor
+{
+    public static class SpeakeasySceneBuilder
+    {
+        private const string ScenePath = "Assets/_SyndicateMafia/Scenes/Scene_SpeakeasyMain.unity";
+
+        [MenuItem("Syndicate Mafia/Build Speakeasy Scene")]
+        public static void Build()
+        {
+            Directory.CreateDirectory("Assets/_SyndicateMafia/Scenes");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var root = new GameObject("THE_SYNDICATE_SPEAKEASY");
+            var wood = Mat("Mahogany", new Color(0.105f, 0.045f, 0.026f), 0.22f);
+            var darkWood = Mat("Dark walnut", new Color(0.035f, 0.022f, 0.018f), 0.18f);
+            var brass = Mat("Antique brass", new Color(0.58f, 0.36f, 0.12f), 0.72f, 0.45f);
+            var leather = Mat("Oxblood leather", new Color(0.20f, 0.025f, 0.035f), 0.15f);
+            var rug = Mat("Persian rug", new Color(0.17f, 0.035f, 0.045f), 0.05f);
+            var wall = Mat("Smoked plaster", new Color(0.055f, 0.047f, 0.042f), 0.08f);
+            var glass = Mat("Rain glass", new Color(0.055f, 0.19f, 0.25f), 0.65f, 0.6f);
+            var goldGlow = Mat("Warm filament", new Color(1f, 0.53f, 0.16f), 0.2f, 2.2f);
+            var skin = Mat("Warm porcelain", new Color(0.63f, 0.43f, 0.31f), 0.05f);
+            var suit = Mat("Midnight suit", new Color(0.025f, 0.032f, 0.045f), 0.2f);
+            var hat = Mat("Fedora felt", new Color(0.018f, 0.017f, 0.018f), 0.12f);
+            var concrete = Mat("Basement stone", new Color(0.075f, 0.068f, 0.061f), 0.03f);
+
+            BuildShell(root.transform, wall, darkWood, glass, brass, concrete);
+            BuildRugAndTable(root.transform, rug, wood, darkWood, brass, leather, goldGlow);
+            BuildSeats(root.transform, leather, brass, skin, suit, hat, goldGlow);
+            BuildCeiling(root.transform, darkWood, brass, goldGlow);
+            BuildLighting(root.transform);
+            BuildCamera(root.transform);
+
+            var hud = new GameObject("MafiaNoirHUD");
+            hud.transform.SetParent(root.transform);
+            hud.AddComponent<MafiaNoirHUD>();
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.11f, 0.13f, 0.17f);
+            RenderSettings.ambientEquatorColor = new Color(0.055f, 0.045f, 0.04f);
+            RenderSettings.ambientGroundColor = new Color(0.018f, 0.016f, 0.015f);
+            RenderSettings.fog = true;
+            RenderSettings.fogColor = new Color(0.045f, 0.047f, 0.055f);
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogDensity = 0.012f;
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            AssetDatabase.SaveAssets();
+            Debug.Log("The Syndicate Speakeasy scene created at " + ScenePath);
+        }
+
+        private static void BuildShell(Transform root, Material wall, Material wood, Material glass, Material brass, Material stone)
+        {
+            Cube("Floor_Substrate", root, new Vector3(0, -0.22f, 0), new Vector3(22, 0.45f, 22), stone);
+            // Front wall has a real, open 3.2 m entrance. Side segments leave the passage unobstructed.
+            Cube("FrontWall_Left", root, new Vector3(-6.6f, 3.75f, -11), new Vector3(8.8f, 7.5f, 0.5f), wall);
+            Cube("FrontWall_Right", root, new Vector3(6.6f, 3.75f, -11), new Vector3(8.8f, 7.5f, 0.5f), wall);
+            Cube("FrontWall_Lintel", root, new Vector3(0, 6.0f, -11), new Vector3(4.4f, 3.0f, 0.5f), wall);
+            Cube("BackWall_Left", root, new Vector3(-8.0f, 3.75f, 11), new Vector3(6.0f, 7.5f, 0.5f), wall);
+            Cube("BackWall_Center", root, new Vector3(0, 3.75f, 11), new Vector3(3.0f, 7.5f, 0.5f), wall);
+            Cube("BackWall_Right", root, new Vector3(8.0f, 3.75f, 11), new Vector3(6.0f, 7.5f, 0.5f), wall);
+            Cube("BackWall_WindowLintelA", root, new Vector3(-4.0f, 6.25f, 11), new Vector3(2.0f, 2.5f, 0.5f), wall);
+            Cube("BackWall_WindowLintelB", root, new Vector3(4.0f, 6.25f, 11), new Vector3(2.0f, 2.5f, 0.5f), wall);
+            Cube("BackWall_WindowSillA", root, new Vector3(-4.0f, 0.85f, 11), new Vector3(2.0f, 1.7f, 0.5f), wall);
+            Cube("BackWall_WindowSillB", root, new Vector3(4.0f, 0.85f, 11), new Vector3(2.0f, 1.7f, 0.5f), wall);
+            Cube("LeftWall", root, new Vector3(-11, 3.75f, 0), new Vector3(0.5f, 7.5f, 22), wall);
+            Cube("RightWall", root, new Vector3(11, 3.75f, 0), new Vector3(0.5f, 7.5f, 22), wall);
+            Cube("Ceiling_Substrate", root, new Vector3(0, 7.55f, 0), new Vector3(22, 0.35f, 22), wood);
+
+            // Two actual window apertures with glass set back into the wall thickness.
+            for (int i = 0; i < 2; i++)
+            {
+                float x = i == 0 ? -4f : 4f;
+                Cube("StainedGlass_Window_" + i, root, new Vector3(x, 3.05f, 10.76f), new Vector3(1.78f, 2.18f, 0.08f), glass);
+                Cube("WindowFrame_Top_" + i, root, new Vector3(x, 4.2f, 10.65f), new Vector3(2.15f, 0.13f, 0.25f), brass);
+                Cube("WindowFrame_Bottom_" + i, root, new Vector3(x, 1.9f, 10.65f), new Vector3(2.15f, 0.13f, 0.25f), brass);
+                Cube("WindowFrame_Left_" + i, root, new Vector3(x - 1.0f, 3.05f, 10.65f), new Vector3(0.13f, 2.4f, 0.25f), brass);
+                Cube("WindowFrame_Right_" + i, root, new Vector3(x + 1.0f, 3.05f, 10.65f), new Vector3(0.13f, 2.4f, 0.25f), brass);
+                Cube("WindowMullion_" + i, root, new Vector3(x, 3.05f, 10.62f), new Vector3(0.07f, 2.15f, 0.18f), brass);
+            }
+
+            // The arrival has a visible threshold and a short hallway beyond the open aperture.
+            Cube("Entrance_Threshold", root, new Vector3(0, 0.02f, -11.3f), new Vector3(3.4f, 0.12f, 0.8f), brass);
+            Cube("Hallway_Floor", root, new Vector3(0, -0.2f, -14.5f), new Vector3(3.5f, 0.35f, 6.5f), stone);
+            Cube("Hallway_Left", root, new Vector3(-1.9f, 2.2f, -14.4f), new Vector3(0.25f, 4.4f, 6.2f), wall);
+            Cube("Hallway_Right", root, new Vector3(1.9f, 2.2f, -14.4f), new Vector3(0.25f, 4.4f, 6.2f), wall);
+
+            for (int i = 0; i < 6; i++)
+            {
+                float z = -8.5f + i * 3.3f;
+                Cube("LeftWall_Panel_" + i, root, new Vector3(-10.72f, 2.7f, z), new Vector3(0.12f, 3.7f, 1.6f), wood);
+                Cube("RightWall_Panel_" + i, root, new Vector3(10.72f, 2.7f, z), new Vector3(0.12f, 3.7f, 1.6f), wood);
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                float x = i < 2 ? -9.7f : 9.7f;
+                float z = (i % 2 == 0) ? -9.7f : 9.7f;
+                Cube("Corner_Pilaster_" + i, root, new Vector3(x, 3.6f, z), new Vector3(0.7f, 7.1f, 0.7f), wood);
+                Cube("Corner_Capital_" + i, root, new Vector3(x, 6.9f, z), new Vector3(1.0f, 0.22f, 1.0f), brass);
+            }
+        }
+
+        private static void BuildRugAndTable(Transform root, Material rug, Material wood, Material darkWood, Material brass, Material leather, Material glow)
+        {
+            Cylinder("Persian_Rug_Base", root, new Vector3(0, 0.02f, 0), new Vector3(15.5f, 0.08f, 15.5f), rug);
+            Cylinder("Rug_Inner_Border", root, new Vector3(0, 0.071f, 0), new Vector3(14.8f, 0.025f, 14.8f), brass);
+            Cylinder("Rug_Center_Field", root, new Vector3(0, 0.09f, 0), new Vector3(13.9f, 0.025f, 13.9f), rug);
+            Cylinder("Table_Base_Foot", root, new Vector3(0, 0.35f, 0), new Vector3(2.1f, 0.55f, 2.1f), darkWood);
+            Cylinder("Table_Pedestal", root, new Vector3(0, 0.76f, 0), new Vector3(1.0f, 0.95f, 1.0f), wood);
+            Cylinder("Table_Gold_Rim", root, new Vector3(0, 1.18f, 0), new Vector3(7.55f, 0.12f, 7.55f), brass);
+            Cylinder("Circular_Oak_Table", root, new Vector3(0, 1.27f, 0), new Vector3(7.35f, 0.28f, 7.35f), wood);
+            Cylinder("Table_Inlay", root, new Vector3(0, 1.418f, 0), new Vector3(6.95f, 0.025f, 6.95f), darkWood);
+
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f;
+                Vector3 p = new Vector3(Mathf.Cos(a) * 2.4f, 1.47f, Mathf.Sin(a) * 2.4f);
+                var dossier = Cube("Case_Dossier_" + i, root, p, new Vector3(0.72f, 0.045f, 0.48f), leather);
+                dossier.transform.rotation = Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0);
+                Cube("Dossier_Brass_Clasp_" + i, root, p + new Vector3(0, 0.03f, 0), new Vector3(0.07f, 0.025f, 0.16f), brass);
+            }
+            for (int i = 0; i < 10; i++)
+            {
+                float a = i * Mathf.PI * 2f / 10f + 0.22f;
+                Vector3 p = new Vector3(Mathf.Cos(a) * 1.55f, 1.62f, Mathf.Sin(a) * 1.55f);
+                Cylinder("Whiskey_Glass_" + i, root, p, new Vector3(0.20f, 0.34f, 0.20f), glow);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * Mathf.PI * 0.5f + 0.3f;
+                Vector3 p = new Vector3(Mathf.Cos(a) * 2.9f, 1.49f, Mathf.Sin(a) * 2.9f);
+                Cylinder("Ashtray_" + i, root, p, new Vector3(0.42f, 0.08f, 0.42f), brass);
+            }
+        }
+
+        private static void BuildSeats(Transform root, Material leather, Material brass, Material skin, Material suit, Material hat, Material glow)
+        {
+            string[] names = { "Vito", "Luca", "Rosa", "Enzo", "Nico", "Sofia", "Marco", "Isabella", "Sal", "Gianna", "Dante", "Mia", "Rocco", "Clara", "Bruno", "Elena" };
+            for (int i = 0; i < 16; i++)
+            {
+                float angle = (i / 16f) * Mathf.PI * 2f - Mathf.PI * 0.5f;
+                Vector3 center = new Vector3(Mathf.Cos(angle) * 5.55f, 0, Mathf.Sin(angle) * 5.55f);
+                Quaternion facing = Quaternion.LookRotation(-center.normalized, Vector3.up);
+                var seat = new GameObject("Seat_" + i.ToString("00") + "_" + names[i]);
+                seat.transform.SetParent(root);
+                seat.transform.position = center;
+                seat.transform.rotation = facing;
+
+                var marker = seat.AddComponent<MafiaSeatAvatar>();
+                var hit = seat.AddComponent<CapsuleCollider>();
+                hit.center = new Vector3(0, 1.0f, 0);
+                hit.height = 2.3f;
+                hit.radius = 0.62f;
+
+                Cube("Chair_Seat", seat.transform, new Vector3(0, 0.72f, 0), new Vector3(1.2f, 0.22f, 1.15f), leather);
+                Cube("Chair_Back", seat.transform, new Vector3(0, 1.35f, -0.48f), new Vector3(1.2f, 1.25f, 0.2f), leather);
+                for (int leg = 0; leg < 4; leg++)
+                {
+                    float lx = leg < 2 ? -0.48f : 0.48f;
+                    float lz = leg % 2 == 0 ? -0.42f : 0.42f;
+                    Cube("Chair_Leg", seat.transform, new Vector3(lx, 0.34f, lz), new Vector3(0.12f, 0.72f, 0.12f), brass);
+                }
+
+                var body = Capsule("Mobster_Body", seat.transform, new Vector3(0, 1.36f, 0.12f), new Vector3(0.78f, 1.2f, 0.58f), suit);
+                var head = Sphere("Mobster_Head", seat.transform, new Vector3(0, 2.25f, 0.16f), new Vector3(0.48f, 0.55f, 0.46f), skin);
+                Cylinder("Fedora_Brim", seat.transform, new Vector3(0, 2.57f, 0.15f), new Vector3(0.92f, 0.08f, 0.82f), hat);
+                Cylinder("Fedora_Crown", seat.transform, new Vector3(0, 2.82f, 0.15f), new Vector3(0.62f, 0.45f, 0.58f), hat);
+                Cube("Fedora_Band", seat.transform, new Vector3(0, 2.66f, 0.15f), new Vector3(0.64f, 0.07f, 0.60f), brass);
+                Sphere("Left_Eye", seat.transform, new Vector3(-0.105f, 2.28f, 0.365f), new Vector3(0.055f, 0.055f, 0.035f), hat);
+                Sphere("Right_Eye", seat.transform, new Vector3(0.105f, 2.28f, 0.365f), new Vector3(0.055f, 0.055f, 0.035f), hat);
+
+                var ring = Cylinder("Selection_Ring", seat.transform, new Vector3(0, 0.08f, 0), new Vector3(1.55f, 0.035f, 1.55f), glow);
+                ring.SetActive(false);
+                marker.Configure(i + 1, i, names[i], ring);
+
+                if (i == 0)
+                {
+                    // The local first-person camera occupies this seat; hide its mannequin but keep its seat anchor.
+                    body.SetActive(false); head.SetActive(false);
+                    seat.transform.Find("Fedora_Brim").gameObject.SetActive(false);
+                    seat.transform.Find("Fedora_Crown").gameObject.SetActive(false);
+                    seat.transform.Find("Fedora_Band").gameObject.SetActive(false);
+                    seat.transform.Find("Left_Eye").gameObject.SetActive(false);
+                    seat.transform.Find("Right_Eye").gameObject.SetActive(false);
+                }
+            }
+        }
+
+        private static void BuildCeiling(Transform root, Material wood, Material brass, Material glow)
+        {
+            Cylinder("Chandelier_Ring_Outer", root, new Vector3(0, 6.25f, 0), new Vector3(3.2f, 0.12f, 3.2f), brass);
+            Cylinder("Chandelier_Ring_Inner", root, new Vector3(0, 6.08f, 0), new Vector3(2.1f, 0.09f, 2.1f), wood);
+            Cylinder("Chandelier_Hub", root, new Vector3(0, 5.92f, 0), new Vector3(0.72f, 0.5f, 0.72f), brass);
+            Cylinder("Chandelier_CeilingRose", root, new Vector3(0, 7.34f, 0), new Vector3(0.75f, 0.12f, 0.75f), brass);
+            Cube("Chandelier_Stem", root, new Vector3(0, 6.82f, 0), new Vector3(0.12f, 0.9f, 0.12f), brass);
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f;
+                Vector3 p = new Vector3(Mathf.Cos(a) * 1.25f, 5.95f, Mathf.Sin(a) * 1.25f);
+                Cylinder("Chandelier_Bulb_" + i, root, p, new Vector3(0.18f, 0.38f, 0.18f), glow);
+                Cube("Chandelier_Arm_" + i, root, new Vector3(Mathf.Cos(a) * 0.78f, 6.1f, Mathf.Sin(a) * 0.78f), new Vector3(0.85f, 0.08f, 0.08f), brass).transform.rotation = Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * Mathf.PI * 0.5f;
+                Vector3 p = new Vector3(Mathf.Cos(a) * 8.2f, 6.8f, Mathf.Sin(a) * 8.2f);
+                Cube("Ceiling_Beam_" + i, root, p, new Vector3(0.32f, 0.24f, 5.2f), wood).transform.rotation = Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0);
+            }
+        }
+
+        private static void BuildLighting(Transform root)
+        {
+            var key = new GameObject("Warm_Key_Light").AddComponent<Light>();
+            key.transform.SetParent(root);
+            key.type = LightType.Point;
+            key.transform.position = new Vector3(0, 5.3f, 0);
+            key.color = new Color(1f, 0.62f, 0.32f);
+            key.intensity = 950f;
+            key.range = 13f;
+            key.shadows = LightShadows.Soft;
+
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * Mathf.PI * 0.5f;
+                var lightObject = new GameObject("Wall_Sconce_Light_" + i);
+                lightObject.transform.SetParent(root);
+                lightObject.transform.position = new Vector3(Mathf.Cos(a) * 9.5f, 3.5f, Mathf.Sin(a) * 9.5f);
+                var light = lightObject.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = new Color(1f, 0.48f, 0.21f);
+                light.intensity = 380f;
+                light.range = 6f;
+            }
+
+            var windowLightObject = new GameObject("Rain_Window_Blue_Fill");
+            windowLightObject.transform.SetParent(root);
+            windowLightObject.transform.position = new Vector3(0, 4.3f, 9.8f);
+            var windowLight = windowLightObject.AddComponent<Light>();
+            windowLight.type = LightType.Point;
+            windowLight.color = new Color(0.20f, 0.42f, 0.68f);
+            windowLight.intensity = 220f;
+            windowLight.range = 9f;
+        }
+
+        private static void BuildCamera(Transform root)
+        {
+            var cameraObject = new GameObject("Main Camera");
+            cameraObject.tag = "MainCamera";
+            cameraObject.transform.SetParent(root);
+            cameraObject.transform.position = new Vector3(0, 1.68f, -5.45f);
+            cameraObject.transform.rotation = Quaternion.LookRotation(new Vector3(0, 1.7f, 0) - cameraObject.transform.position, Vector3.up);
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.fieldOfView = 67f;
+            camera.nearClipPlane = 0.08f;
+            camera.farClipPlane = 70f;
+            camera.allowHDR = true;
+            cameraObject.AddComponent<AudioListener>();
+        }
+
+        private static Material Mat(string name, Color color, float metallic = 0f, float emission = 0f)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var material = new Material(shader) { name = name, color = color };
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
+            if (emission > 0f && material.HasProperty("_EmissionColor"))
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", color * emission);
+            }
+            return material;
+        }
+
+        private static GameObject Cube(string name, Transform parent, Vector3 position, Vector3 scale, Material material)
+        {
+            var obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            obj.name = name;
+            obj.transform.SetParent(parent, false);
+            obj.transform.localPosition = position;
+            obj.transform.localScale = scale;
+            obj.GetComponent<Renderer>().sharedMaterial = material;
+            var collider = obj.GetComponent<Collider>();
+            if (collider != null) Object.DestroyImmediate(collider);
+            return obj;
+        }
+
+        private static GameObject Cylinder(string name, Transform parent, Vector3 position, Vector3 scale, Material material)
+        {
+            var obj = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            obj.name = name;
+            obj.transform.SetParent(parent, false);
+            obj.transform.localPosition = position;
+            obj.transform.localScale = scale;
+            obj.GetComponent<Renderer>().sharedMaterial = material;
+            var collider = obj.GetComponent<Collider>();
+            if (collider != null) Object.DestroyImmediate(collider);
+            return obj;
+        }
+
+        private static GameObject Capsule(string name, Transform parent, Vector3 position, Vector3 scale, Material material)
+        {
+            var obj = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            obj.name = name;
+            obj.transform.SetParent(parent, false);
+            obj.transform.localPosition = position;
+            obj.transform.localScale = scale;
+            obj.GetComponent<Renderer>().sharedMaterial = material;
+            var collider = obj.GetComponent<Collider>();
+            if (collider != null) Object.DestroyImmediate(collider);
+            return obj;
+        }
+
+        private static GameObject Sphere(string name, Transform parent, Vector3 position, Vector3 scale, Material material)
+        {
+            var obj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            obj.name = name;
+            obj.transform.SetParent(parent, false);
+            obj.transform.localPosition = position;
+            obj.transform.localScale = scale;
+            obj.GetComponent<Renderer>().sharedMaterial = material;
+            var collider = obj.GetComponent<Collider>();
+            if (collider != null) Object.DestroyImmediate(collider);
+            return obj;
+        }
+    }
+}
