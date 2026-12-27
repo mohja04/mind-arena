@@ -32,6 +32,19 @@ namespace SyndicateMafia.Server
             if (isAlive) alive.Add(playerId); else alive.Remove(playerId);
         }
 
+        public void RemovePlayer(int playerId)
+        {
+            roles.Remove(playerId);
+            alive.Remove(playerId);
+            mafiaVotes.Remove(playerId);
+            detectiveUsed.Remove(playerId);
+            if (protectedPlayerId == playerId) protectedPlayerId = -1;
+            var removeVotes = new List<int>();
+            foreach (var vote in mafiaVotes)
+                if (vote.Value == playerId) removeVotes.Add(vote.Key);
+            foreach (int actor in removeVotes) mafiaVotes.Remove(actor);
+        }
+
         public bool TrySubmit(int actorId, int targetId, NightActionType action,
             out string error)
         {
