@@ -169,3 +169,13 @@ button:focus-visible,input:focus-visible{outline:2px solid #e2b36c;outline-offse
 .seat:has(.mic-live){filter:drop-shadow(0 0 12px #b78d4b66)}
 .seat .mic-live{color:#e7c47f!important}
 @media(max-width:680px){.speaker-turn{padding:15px}.turn-clock{width:66px;height:66px}}
+
+/* Real portrait cards instead of emoji placeholders */
+.portrait-face{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;filter:saturate(.82) contrast(1.06);transform:scale(1.03)}
+.cartoon-avatar{width:76px;height:88px;border-radius:24px 24px 16px 16px;border:2px solid #b99461;box-shadow:0 9px 25px #000b,0 0 0 3px #17110d}
+.seat{width:124px;min-height:124px}
+.mafia-avatar .portrait-face{filter:brightness(.55) saturate(.55) contrast(1.18)}
+.mafia-avatar .leather-hood{z-index:2;left:10px;width:52px;height:60px;border-radius:27px 27px 14px 14px;background:linear-gradient(115deg,#59402e,#17110e 64%,#050607);border-color:#765238}
+.mafia-avatar .mafia-cap{z-index:3;top:0;left:5px;width:63px;height:19px;border-radius:50% 50% 18% 18%;background:linear-gradient(100deg,#76533a,#1b1512 72%);border-bottom:2px solid #a4774c}
+.mafia-avatar .leather-coat{z-index:3;bottom:-16px;left:-2px;width:78px;height:35px;background:linear-gradient(90deg,#171311,#403025,#0a0b0d)}
+@media(max-width:680px){.cartoon-avatar{width:65px;height:76px}.seat{width:112px;min-height:112px}}
