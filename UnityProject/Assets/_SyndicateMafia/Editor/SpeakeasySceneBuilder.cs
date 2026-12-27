@@ -18,10 +18,10 @@ namespace SyndicateMafia.Editor
         [MenuItem("Syndicate Mafia/Build Speakeasy Scene")]
         public static void Build()
         {
-            Directory.CreateDirectory("Assets/_SyndicateMafia/Scenes");
-            Directory.CreateDirectory("Assets/_SyndicateMafia/Materials");
+            EnsureAssetFolder("Assets/_SyndicateMafia/Scenes");
+            EnsureAssetFolder("Assets/_SyndicateMafia/Materials");
 #if PHOTON_FUSION
-            Directory.CreateDirectory("Assets/_SyndicateMafia/Prefabs");
+            EnsureAssetFolder("Assets/_SyndicateMafia/Prefabs");
             var authorityPrefab = CreateNetworkPrefab("PF_MafiaGameAuthority", "Assets/_SyndicateMafia/Prefabs/PF_MafiaGameAuthority.prefab", true);
             var playerPrefab = CreateNetworkPrefab("PF_MafiaNetworkPlayer", "Assets/_SyndicateMafia/Prefabs/PF_MafiaNetworkPlayer.prefab", false);
 #endif
@@ -318,6 +318,16 @@ namespace SyndicateMafia.Editor
             camera.farClipPlane = 70f;
             camera.allowHDR = true;
             cameraObject.AddComponent<AudioListener>();
+        }
+
+
+        private static void EnsureAssetFolder(string assetFolder)
+        {
+            if (AssetDatabase.IsValidFolder(assetFolder)) return;
+            string parent = Path.GetDirectoryName(assetFolder).Replace("\\", "/");
+            string name = Path.GetFileName(assetFolder);
+            if (!AssetDatabase.IsValidFolder(parent)) EnsureAssetFolder(parent);
+            AssetDatabase.CreateFolder(parent, name);
         }
 
         private static Material Mat(string name, Color color, float metallic = 0f, float emission = 0f)
