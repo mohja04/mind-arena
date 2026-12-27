@@ -42,7 +42,11 @@ namespace SyndicateMafia.Editor
 
             var hud = new GameObject("MafiaNoirHUD");
             hud.transform.SetParent(root.transform);
+#if PHOTON_FUSION
+            hud.AddComponent<SyndicateMafia.Client.MafiaFusionHUD>();
+#else
             hud.AddComponent<MafiaNoirHUD>();
+#endif
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.11f, 0.13f, 0.17f);
