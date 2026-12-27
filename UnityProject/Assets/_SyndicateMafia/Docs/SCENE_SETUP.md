@@ -40,13 +40,14 @@ Scene_SpeakeasyMain
 Use a 1930s underground speakeasy: dark mahogany, circular oak table, brass details, Persian rug, rainy stained-glass windows, warm amber practical lights and restrained cold-blue moonlight. Keep UI legible and high contrast; post-processing must not obscure votes or timers.
 
 ## Server setup and player registration
-- Add Fusion `NetworkRunner` and configure the correct GameMode for the intended server topology.
-- Spawn one `GameAuthority` object under State Authority.
-- Spawn each player prefab with the matching authenticated Fusion `PlayerRef` as Input Authority.
+- Install Fusion 2, add `PHOTON_FUSION`, then rebuild this scene from **Syndicate Mafia → Build Speakeasy Scene**. The builder creates `PF_MafiaGameAuthority`, `PF_MafiaNetworkPlayer` and the Host/Client bootstrap.
+- In Fusion's `NetworkProjectConfig`, run **Rebuild Object Table** so the generated network prefabs are registered.
+- Use the scene's **CREATE ROOM** panel on one instance and **JOIN ROOM** on the others, with the same room name.
+- The bootstrap creates the `NetworkRunner`, `NetworkSceneManagerDefault`, spawns one `GameAuthority` under State Authority, and spawns each player prefab with its matching Fusion `PlayerRef` as Input Authority.
 - Assign stable server-side player IDs and unique clockwise seat indexes 0–15.
 - Call `ServerRegisterPlayer(playerRef, playerId, seatIndex, playerNetworkObject)` only from trusted server-side join code.
 - Call `ServerSetSettings(validatedSettings)`, then `ServerStartMatch()` after the room is ready. The server creates the role deck; clients must never choose or submit their own role.
-- The server sends private role data to each player's own Input Authority and runs the five-second reveal phase.
+- The server sends private role data to each player's own Input Authority and runs the five-second reveal phase. The Fusion HUD shows a local animated role card.
 
 ## Client UI bindings
 - Shared HUD reads phase, timer, active speaker, public seat state, alive/dead state, game winner and aggregate vote totals.
