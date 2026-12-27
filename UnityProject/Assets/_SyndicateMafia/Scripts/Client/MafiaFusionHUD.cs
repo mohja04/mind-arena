@@ -41,7 +41,7 @@ namespace SyndicateMafia.Client
 
         private void Update()
         {
-            if (authority == null || Time.time >= nextRosterRefresh) RefreshObjects();
+            if (Time.time >= nextRosterRefresh) RefreshObjects();
             if (authority != null && localPlayer != null)
             {
                 SyncPublicSeatPresentation();
@@ -49,6 +49,8 @@ namespace SyndicateMafia.Client
                 {
                     if (authority.CurrentPhase == MafiaGamePhase.RoleReveal)
                         roleRevealStartedAt = Time.time;
+                    if (authority.CurrentPhase == MafiaGamePhase.Night)
+                        privateInvestigationMessage = string.Empty;
                     previousPhase = authority.CurrentPhase;
                 }
             }
