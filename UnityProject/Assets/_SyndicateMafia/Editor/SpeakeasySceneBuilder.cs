@@ -72,6 +72,7 @@ namespace SyndicateMafia.Editor
 #endif
 
             OrganizeSceneHierarchy(root.transform, systems.transform);
+            systems.AddComponent<MafiaSceneDirector>();
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.11f, 0.13f, 0.17f);
