@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using SyndicateMafia.Client;
@@ -55,11 +56,13 @@ namespace SyndicateMafia.Editor
             BuildGlobalVolume(root.transform);
             BuildCamera(root.transform);
 
+            var systems = new GameObject("SYSTEMS");
+            systems.transform.SetParent(root.transform, false);
             var hud = new GameObject("MafiaNoirHUD");
-            hud.transform.SetParent(root.transform);
+            hud.transform.SetParent(systems.transform, false);
 #if PHOTON_FUSION
             hud.AddComponent<SyndicateMafia.Client.MafiaFusionHUD>();
-            var bootstrap = root.AddComponent<SyndicateMafia.Client.MafiaFusionRunnerBootstrap>();
+            var bootstrap = systems.AddComponent<SyndicateMafia.Client.MafiaFusionRunnerBootstrap>();
             var bootstrapSerialized = new SerializedObject(bootstrap);
             bootstrapSerialized.FindProperty("authorityPrefab").objectReferenceValue = authorityPrefab;
             bootstrapSerialized.FindProperty("playerPrefab").objectReferenceValue = playerPrefab;
@@ -67,6 +70,8 @@ namespace SyndicateMafia.Editor
 #else
             hud.AddComponent<MafiaNoirHUD>();
 #endif
+
+            OrganizeSceneHierarchy(root.transform, systems.transform);
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.11f, 0.13f, 0.17f);
@@ -97,6 +102,78 @@ namespace SyndicateMafia.Editor
             return prefab.GetComponent<NetworkObject>();
         }
 #endif
+
+
+        private static void OrganizeSceneHierarchy(Transform root, Transform systems)
+        {
+            Transform cameras = CreateGroup("CAMERAS_AND_LIGHTING", root);
+            Transform environment = CreateGroup("ENVIRONMENT", root);
+            Transform room = CreateGroup("SpeakeasyRoom_Static", environment);
+            Transform table = CreateGroup("CircularOakTable", environment);
+            Transform seats = CreateGroup("SEATS_CONTAINER", root);
+
+            MoveChild(root, cameras, "Main Camera");
+            MoveChild(root, cameras, "GlobalVolume_URP");
+
+            var seatObjects = new System.Collections.Generic.List<Transform>();
+            var roomObjects = new System.Collections.Generic.List<Transform>();
+            var tableObjects = new System.Collections.Generic.List<Transform>();
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform child = root.GetChild(i);
+                if (child == systems || child == cameras || child == environment || child == seats) continue;
+                if (child.name.StartsWith("Seat_")) seatObjects.Add(child);
+                else if (child.name.StartsWith("Table_") || child.name == "Circular_Oak_Table" ||
+                         child.name.StartsWith("Case_Dossier") || child.name.StartsWith("Dossier_Brass") ||
+                         child.name.StartsWith("Whiskey_Glass") || child.name.StartsWith("Ashtray_"))
+                    tableObjects.Add(child);
+                else roomObjects.Add(child);
+            }
+
+            foreach (Transform item in seatObjects) item.SetParent(seats, true);
+            foreach (Transform item in roomObjects) item.SetParent(room, true);
+            foreach (Transform item in tableObjects) item.SetParent(table, true);
+
+            var wide = new GameObject("CamAnchor_WideTable").transform;
+            wide.SetParent(cameras, false);
+            wide.position = new Vector3(0f, 3.1f, -10.2f);
+            wide.rotation = Quaternion.LookRotation(Vector3.zero - wide.position, Vector3.up);
+
+            var night = new GameObject("CamAnchor_NightCeiling").transform;
+            night.SetParent(cameras, false);
+            night.position = new Vector3(0f, 6.7f, 0f);
+            night.rotation = Quaternion.Euler(90f, 0f, 0f);
+
+            var fpv = CreateGroup("SeatFPV_Anchors", cameras);
+            foreach (Transform seat in seats)
+            {
+                var anchor = new GameObject("Seat_" + seat.name.Substring("Seat_".Length) + "_FPV").transform;
+                anchor.SetParent(fpv, false);
+                anchor.position = seat.position + seat.forward * 0.18f + Vector3.up * 1.58f;
+                anchor.rotation = seat.rotation;
+            }
+
+            if (systems.GetComponent<EventSystem>() == null)
+            {
+                var eventSystemObject = new GameObject("EventSystem");
+                eventSystemObject.transform.SetParent(systems, false);
+                eventSystemObject.AddComponent<EventSystem>();
+                eventSystemObject.AddComponent<StandaloneInputModule>();
+            }
+        }
+
+        private static Transform CreateGroup(string name, Transform parent)
+        {
+            var group = new GameObject(name).transform;
+            group.SetParent(parent, false);
+            return group;
+        }
+
+        private static void MoveChild(Transform source, Transform destination, string childName)
+        {
+            Transform child = source.Find(childName);
+            if (child != null) child.SetParent(destination, true);
+        }
 
         private static void BuildShell(Transform root, Material wall, Material wood, Material glass, Material brass, Material stone)
         {
@@ -193,7 +270,7 @@ namespace SyndicateMafia.Editor
                 float angle = (i / 16f) * Mathf.PI * 2f - Mathf.PI * 0.5f;
                 Vector3 center = new Vector3(Mathf.Cos(angle) * 5.55f, 0, Mathf.Sin(angle) * 5.55f);
                 Quaternion facing = Quaternion.LookRotation(-center.normalized, Vector3.up);
-                var seat = new GameObject("Seat_" + i.ToString("00") + "_" + names[i]);
+                var seat = new GameObject("Seat_" + i.ToString("00"));
                 seat.transform.SetParent(root);
                 seat.transform.position = center;
                 seat.transform.rotation = facing;
@@ -213,21 +290,23 @@ namespace SyndicateMafia.Editor
                     Cube("Chair_Leg", seat.transform, new Vector3(lx, 0.34f, lz), new Vector3(0.12f, 0.72f, 0.12f), brass);
                 }
 
-                var body = Capsule("Mobster_Body", seat.transform, new Vector3(0, 1.36f, 0.12f), new Vector3(0.78f, 1.2f, 0.58f), suit);
+                var avatarRoot = new GameObject("MobsterAvatar");
+                avatarRoot.transform.SetParent(seat.transform, false);
+                var body = Capsule("Mobster_Body", avatarRoot.transform, new Vector3(0, 1.36f, 0.12f), new Vector3(0.78f, 1.2f, 0.58f), suit);
                 body.AddComponent<MafiaAvatarIdleMotion>();
-                var head = Sphere("Mobster_Head", seat.transform, new Vector3(0, 2.25f, 0.16f), new Vector3(0.48f, 0.55f, 0.46f), skin);
+                var head = Sphere("Mobster_Head", avatarRoot.transform, new Vector3(0, 2.25f, 0.16f), new Vector3(0.48f, 0.55f, 0.46f), skin);
                 var fedora = new GameObject("Fedora");
-                fedora.transform.SetParent(seat.transform, false);
+                fedora.transform.SetParent(avatarRoot.transform, false);
                 Cylinder("Fedora_Brim", fedora.transform, new Vector3(0, 2.57f, 0.15f), new Vector3(0.92f, 0.08f, 0.82f), hat);
                 Cylinder("Fedora_Crown", fedora.transform, new Vector3(0, 2.82f, 0.15f), new Vector3(0.62f, 0.45f, 0.58f), hat);
                 Cube("Fedora_Band", fedora.transform, new Vector3(0, 2.66f, 0.15f), new Vector3(0.64f, 0.07f, 0.60f), brass);
-                Sphere("Left_Eye", seat.transform, new Vector3(-0.105f, 2.28f, 0.365f), new Vector3(0.055f, 0.055f, 0.035f), hat);
-                Sphere("Right_Eye", seat.transform, new Vector3(0.105f, 2.28f, 0.365f), new Vector3(0.055f, 0.055f, 0.035f), hat);
-                var hood = Sphere("Eliminated_Hood", seat.transform, new Vector3(0, 2.27f, 0.10f), new Vector3(0.60f, 0.72f, 0.57f), hoodMat);
+                Sphere("Left_Eye", avatarRoot.transform, new Vector3(-0.105f, 2.28f, 0.365f), new Vector3(0.055f, 0.055f, 0.035f), hat);
+                Sphere("Right_Eye", avatarRoot.transform, new Vector3(0.105f, 2.28f, 0.365f), new Vector3(0.055f, 0.055f, 0.035f), hat);
+                var hood = Sphere("Eliminated_Hood", avatarRoot.transform, new Vector3(0, 2.27f, 0.10f), new Vector3(0.60f, 0.72f, 0.57f), hoodMat);
                 hood.SetActive(false);
-                var mic = Sphere("Microphone_Indicator", seat.transform, new Vector3(0.43f, 2.0f, 0.30f), new Vector3(0.12f, 0.12f, 0.12f), mutedMic);
+                var mic = Sphere("Microphone_Indicator", avatarRoot.transform, new Vector3(0.43f, 2.0f, 0.30f), new Vector3(0.12f, 0.12f, 0.12f), mutedMic);
                 var nameObject = new GameObject("Player_Nameplate");
-                nameObject.transform.SetParent(seat.transform, false);
+                nameObject.transform.SetParent(avatarRoot.transform, false);
                 nameObject.transform.localPosition = new Vector3(0, 3.18f, 0.18f);
                 var nameText = nameObject.AddComponent<TextMesh>();
                 nameText.text = names[i].ToUpperInvariant();
@@ -250,8 +329,8 @@ namespace SyndicateMafia.Editor
                     hood.SetActive(false);
                     mic.SetActive(false);
                     nameObject.SetActive(false);
-                    seat.transform.Find("Left_Eye").gameObject.SetActive(false);
-                    seat.transform.Find("Right_Eye").gameObject.SetActive(false);
+                    avatarRoot.transform.Find("Left_Eye").gameObject.SetActive(false);
+                    avatarRoot.transform.Find("Right_Eye").gameObject.SetActive(false);
                 }
             }
         }
@@ -359,7 +438,7 @@ namespace SyndicateMafia.Editor
             tone.mode.value = TonemappingMode.ACES;
 
             EditorUtility.SetDirty(profile);
-            var volumeObject = new GameObject("GlobalVolume_Speakeasy");
+            var volumeObject = new GameObject("GlobalVolume_URP");
             volumeObject.transform.SetParent(root);
             var volume = volumeObject.AddComponent<Volume>();
             volume.isGlobal = true;
@@ -375,6 +454,7 @@ namespace SyndicateMafia.Editor
             cameraObject.transform.position = new Vector3(0, 1.68f, -5.45f);
             cameraObject.transform.rotation = Quaternion.LookRotation(new Vector3(0, 1.7f, 0) - cameraObject.transform.position, Vector3.up);
             var camera = cameraObject.AddComponent<Camera>();
+            cameraObject.AddComponent<PhysicsRaycaster>();
             var cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
             cameraData.renderPostProcessing = true;
             camera.fieldOfView = 67f;
