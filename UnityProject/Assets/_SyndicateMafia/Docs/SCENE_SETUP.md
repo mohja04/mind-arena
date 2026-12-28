@@ -1,78 +1,69 @@
-# Speakeasy scene setup
+# Speakeasy scene setup and integration contract
 
-Create `Scene_SpeakeasyMain` with the following hierarchy. The network authority object must have State Authority; each player object must be spawned with its authenticated Input Authority.
+## Generated hierarchy
+
+Run **Syndicate Mafia → Build Speakeasy Scene**. The Editor builder creates and saves `Scene_SpeakeasyMain` with this hierarchy:
 
 ```text
-Scene_SpeakeasyMain
+THE_SYNDICATE_SPEAKEASY
 ├── SYSTEMS
-│   ├── NetworkRunner
-│   ├── GameAuthority (NetworkObject + MafiaFusionAuthority)
-│   ├── MafiaSceneDirector
-│   ├── MafiaNightPhaseController
-│   ├── MafiaTableHUDManager
-│   └── MafiaCommsController (Agora adapter - pending)
+│   ├── MafiaNoirHUD (local preview) OR MafiaFusionHUD (Fusion build)
+│   ├── MafiaFusionRunnerBootstrap (Fusion build only)
+│   └── EventSystem
 ├── CAMERAS_AND_LIGHTING
-│   ├── Main Camera (PhysicsRaycaster)
+│   ├── Main Camera (AudioListener + PhysicsRaycaster + URP camera data)
 │   ├── CamAnchor_WideTable
 │   ├── CamAnchor_NightCeiling
-│   ├── SeatFPV_Anchors (Seat_00 ... Seat_15)
+│   ├── SeatFPV_Anchors
+│   │   └── Seat_00_FPV ... Seat_15_FPV
 │   └── GlobalVolume_URP
 ├── ENVIRONMENT
 │   ├── SpeakeasyRoom_Static
 │   └── CircularOakTable
-├── SEATS_CONTAINER
-│   └── Seat_00 ... Seat_15
-│       ├── MobsterAvatar
-│       ├── PlayerNetworkObject (NetworkObject + MafiaPlayerNetworkObject)
-│       ├── TableVoteButton
-│       ├── NightSeatMarker
-│       ├── VoteTallyBadge
-│       └── NoirTypewriterBubble
-└── UI_CANVAS_SCREEN
-    ├── Panel_LobbyHostSetup
-    ├── Panel_TableHUD
-    ├── Panel_PriorityTypewriterBar
-    ├── Panel_NightOverlay
-    └── Panel_RoleCardViewer
+└── SEATS_CONTAINER
+    └── Seat_00 ... Seat_15
+        ├── MobsterAvatar
+        │   ├── Mobster_Body
+        │   ├── Mobster_Head
+        │   ├── Fedora
+        │   ├── Microphone_Indicator
+        │   └── Player_Nameplate
+        └── Selection_Ring
 ```
 
-## Visual direction
-Use a 1930s underground speakeasy: dark mahogany, circular oak table, brass details, Persian rug, rainy stained-glass windows, warm amber practical lights and restrained cold-blue moonlight. Keep UI legible and high contrast; post-processing must not obscure votes or timers.
+The root also owns the procedural room-tone and practical-light atmosphere component. The generated scene includes 16 unique seat indexes, a camera raycaster, and an EventSystem for pointer interaction.
 
-## Server setup and player registration
-- Install Fusion 2, add `PHOTON_FUSION`, then rebuild this scene from **Syndicate Mafia → Build Speakeasy Scene**. The builder creates `PF_MafiaGameAuthority`, `PF_MafiaNetworkPlayer` and the Host/Client bootstrap.
-- In Fusion's `NetworkProjectConfig`, run **Rebuild Object Table** so the generated network prefabs are registered.
-- Use the scene's **CREATE ROOM** panel on one instance and **JOIN ROOM** on the others, with the same room name.
-- The bootstrap creates the `NetworkRunner`, `NetworkSceneManagerDefault`, spawns one `GameAuthority` under State Authority, and spawns each player prefab with its matching Fusion `PlayerRef` as Input Authority.
-- Assign stable server-side player IDs and unique clockwise seat indexes 0–15.
-- Call `ServerRegisterPlayer(playerRef, playerId, seatIndex, playerNetworkObject)` only from trusted server-side join code.
-- Call `ServerSetSettings(validatedSettings)`, then `ServerStartMatch()` after the room is ready. The server creates the role deck; clients must never choose or submit their own role.
-- The server sends private role data to each player's own Input Authority and runs the five-second reveal phase. The Fusion HUD shows a local animated role card.
+## Local preview
+- Open `Assets/_SyndicateMafia/Scenes/Scene_SpeakeasyMain.unity` and press Play.
+- The local preview HUD demonstrates role reveal, phase changes, seat selection, and 60-second speaking turns.
+- Local preview does not connect players, enforce secret roles between clients, submit real votes, or transmit voice.
 
-## Client UI bindings
-- Shared HUD reads phase, timer, active speaker, public seat state, alive/dead state, game winner and aggregate vote totals.
-- Role card reads only the local player's `HasPrivateRole` and `PrivateRole`.
-- Night action buttons call `RPC_SubmitNightAction(targetPlayerId, actionValue)`.
-- Vote buttons call `RPC_CastVote(targetPlayerId)`; `-2` represents skip.
-- Subscribe to private Detective and Syndicate events on the local player's network object.
-- Never show individual ballot ownership or another player's role.
+## Optional Photon Fusion 2 host/client playtest
+1. Install a Fusion 2 SDK version supported by Unity 2022.3 from Photon. It is intentionally not embedded in the repository.
+2. Add `PHOTON_FUSION` under Player Settings → Other Settings → Scripting Define Symbols.
+3. Let Unity compile, then run **Syndicate Mafia → Build Speakeasy Scene** again. This generates `PF_MafiaGameAuthority` and `PF_MafiaNetworkPlayer` prefabs and the Fusion bootstrap.
+4. Open Fusion's `NetworkProjectConfig` and use **Rebuild Object Table**.
+5. Configure the Fusion App ID locally using Photon’s supported project configuration. Do not commit credentials.
+6. Build/run two or more editor/player instances. One player creates a room; the others join using the same room name. At least six players are required before the host can start.
+7. Run **Syndicate Mafia → Validate Project Readiness** and **Syndicate Mafia → Run Core Rules Smoke Tests**.
 
-## Seat indexing
-All seat-indexed arrays must use the same clockwise order from 0 through 15. Validate list lengths and null entries in editor before starting a match.
+### Authority and privacy
+- Fusion State Authority owns role assignment, night actions, individual ballots, vote totals, elimination and phase transitions.
+- Player network objects are spawned with the connecting Fusion PlayerRef as Input Authority.
+- Private role and Detective result messages are targeted to the owning Input Authority.
+- Public vote tallies are aggregate counts. Individual ballots and the server's complete role roster are not replicated.
+- The host/client mode is for controlled playtests, not a hardened public release. It currently has no production account authentication, dedicated server, reconnect policy, or host migration.
 
-## Pointer interaction
-For world-space colliders, add a Physics Raycaster to the active camera and an EventSystem with an input module compatible with the project's Input System setting. Test mouse and touch separately.
+## Voice integration — not yet implemented
+The microphone indicator is a presentation hint only. There is no Agora SDK adapter, token backend, audio device pipeline, private Syndicate channel, spatial audio, or enforced publish/revoke permission service in this repository. Production voice requires authenticated player identity and short-lived permissions issued by a trusted backend using authoritative phase/speaker state. Never put the Agora App Certificate in Unity or source control.
 
-## Required prefabs
-- PF_MobsterAvatar
-- PF_PlayerNetworkObject
-- PF_TableVoteButton
-- PF_VoteTallyBadge
-- PF_NoirTypewriterBubble
-- PF_NightSeatMarker
+## Editor validation
+Use **Syndicate Mafia → Validate Project Readiness** to check the generated scene, seat indexes, camera, HUD, URP manifest dependency and optional Fusion prefabs. This is a static Editor check, not a successful compile, network session, or release-build test.
 
-## Audio enforcement — pending
-The authority exposes a voice-policy decision helper only. It is not an Agora integration. A trusted backend must issue/revoke Agora publish permissions based on authenticated player identity and authoritative phase/speaker state. The client must not decide its own role, channel, or microphone permission. Never include the Agora App Certificate in a Unity build.
-
-## Release gate
-Do not mark the scene production-ready until all references are assigned, the project compiles with the installed Fusion version, Agora permissions are enforced server-side, and 6/8/12/16-player multiplayer tests have passed.
+## Release gates
+Do not mark the game production-ready until:
+- The exact Fusion SDK version compiles and the Fusion object table is rebuilt.
+- Host/client sessions pass tests with 6, 8, 12 and 16 clients.
+- Disconnects, reconnects, host failure, malicious RPCs, ties and role privacy are tested.
+- Agora voice permissions are enforced by a trusted backend.
+- Final character art, UI, animation, accessibility, performance and target-device builds are reviewed.
