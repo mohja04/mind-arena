@@ -35,7 +35,7 @@ namespace SyndicateMafia.Presentation
             if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
             SetFaceVisible(false);
             canvasGroup.alpha = 0f;
-            if (card != null) card.localScale = new Vector3(0.001f, 1f, 1f);
+            if (card != null) card.localScale = Vector3.one;
         }
 
         /// <summary>Reveals a private role card. Call only for the owning player.</summary>
@@ -69,7 +69,7 @@ namespace SyndicateMafia.Presentation
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / half);
                 float eased = flipCurve.Evaluate(t);
-                if (card != null) card.localScale = new Vector3(Mathf.Lerp(0.001f, 1f, eased), 1f, 1f);
+                if (card != null) card.localScale = new Vector3(Mathf.Lerp(1f, 0.001f, eased), 1f, 1f);
                 yield return null;
             }
 
@@ -80,7 +80,7 @@ namespace SyndicateMafia.Presentation
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / half);
                 float eased = flipCurve.Evaluate(t);
-                if (card != null) card.localScale = new Vector3(Mathf.Lerp(0.001f, 1f, 1f - eased), 1f, 1f);
+                if (card != null) card.localScale = new Vector3(Mathf.Lerp(0.001f, 1f, eased), 1f, 1f);
                 yield return null;
             }
 
