@@ -165,6 +165,9 @@ namespace SyndicateMafia.Editor
             if (glass.HasProperty("_Surface")) glass.SetFloat("_Surface",1f);
             if (glass.HasProperty("_Blend")) glass.SetFloat("_Blend",0f);
             if (glass.HasProperty("_ZWrite")) glass.SetFloat("_ZWrite",0f);
+            if (glass.HasProperty("_SrcBlend")) glass.SetFloat("_SrcBlend",5f);
+            if (glass.HasProperty("_DstBlend")) glass.SetFloat("_DstBlend",10f);
+            if (glass.HasProperty("_AlphaClip")) glass.SetFloat("_AlphaClip",0f);
             glass.SetOverrideTag("RenderType","Transparent");
             glass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             glass.renderQueue = (int)RenderQueue.Transparent;
