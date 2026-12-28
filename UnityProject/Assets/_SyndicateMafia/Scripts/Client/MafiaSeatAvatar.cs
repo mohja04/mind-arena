@@ -18,6 +18,8 @@ namespace SyndicateMafia.Client
         public bool IsAlive { get; private set; } = true;
         public bool IsMicrophoneOpen { get; private set; }
         private MaterialPropertyBlock microphonePropertyBlock;
+        private NoirVisualController noirVisual;
+        private NoirNameplateUI noirNameplate;
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -45,6 +47,9 @@ namespace SyndicateMafia.Client
         public void SetMicrophoneOpen(bool isOpen)
         {
             IsMicrophoneOpen = isOpen && IsAlive;
+            ResolveNoirPresentation();
+            if (noirVisual != null) noirVisual.SetSpeaking(IsMicrophoneOpen);
+            if (noirNameplate != null) noirNameplate.SetSpeaking(IsMicrophoneOpen);
             if (microphoneIndicator == null) return;
             // Per-renderer overrides avoid creating/leaking material instances in Edit Mode.
             if (microphonePropertyBlock == null)
@@ -71,9 +76,18 @@ namespace SyndicateMafia.Client
         public void SetEliminated(bool eliminated)
         {
             IsAlive = !eliminated;
+            ResolveNoirPresentation();
+            if (noirVisual != null) noirVisual.SetEliminated(eliminated);
+            if (noirNameplate != null) noirNameplate.SetEliminated(eliminated);
             if (fedoraRoot != null) fedoraRoot.SetActive(!eliminated);
             if (eliminatedHood != null) eliminatedHood.SetActive(eliminated);
             if (eliminated) SetMicrophoneOpen(false);
+        }
+
+        private void ResolveNoirPresentation()
+        {
+            if (noirVisual == null) noirVisual = GetComponentInChildren<NoirVisualController>(true);
+            if (noirNameplate == null) noirNameplate = GetComponentInChildren<NoirNameplateUI>(true);
         }
 
         private void OnMouseDown()
