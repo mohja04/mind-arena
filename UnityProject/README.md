@@ -105,3 +105,15 @@ If Unity reports a missing file under `Library/PackageCache` (for example a URP 
 - Verification: source was committed to the modernization branch, but Unity 2022.3.62f1 compilation, scene rendering and Play Mode behavior must still be checked in the Editor. No zero-warning/zero-error claim is made until those tests pass.
 
 - The scene builder's lighting pass now uses a warm 52° hero-table spot with 25° inner cone and soft very-high-resolution shadows, restrained 1.8-intensity / 3.5 m wall accents, deep flat blue-black ambient fill, ACES tonemapping, and the requested noir bloom/vignette/color-grade/film-grain starting values.
+
+## Master Prompt visual implementation — added in this branch
+Use **Syndicate Mafia → Build Complete Noir Scene (Master Prompt)** for a fresh generated scene, or **Syndicate Mafia → Apply Master Prompt Art Pass to Open Scene** to upgrade the current generated scene without rebuilding its room layout.
+
+The pass now includes:
+- Reusable sculpted torso, anatomical head, pinched fedora crown/brim and torus chandelier-ring meshes. Generated meshes are persisted under `Assets/_SyndicateMafia/Materials/Generated` and reused across all 16 seats.
+- 512×512 tiled albedo and generated tangent-space normal maps for mahogany, dark walnut, pinstripe wool, tufted oxblood leather, casino felt and pressed-tin relief. Texture assets are generated once in the Editor and reused.
+- Dress-shirt collar, silk tie, lapels, sleeves and cuffs on each mobster; Art-Deco brass/obsidian nameplate frames with speaker, accusation and eliminated visual states.
+- Casino-felt table inlay, detailed chandelier rings, pressed-tin ceiling coffers, balanced warm/cool light adjustments, cigar-smoke particles above ashtrays and floating dust motes.
+- The scene pass is repeatable: existing accessory objects and texture/mesh assets are reused rather than duplicated.
+
+**Important verification boundary:** these are committed Unity Editor scripts and procedural asset-generation steps. They have not been executed in your local Unity Editor in this environment. Open with Unity 2022.3.62f1, let scripts compile, run the new menu once, inspect the Console, then press Play. Photon Fusion and Agora remain separate integration gates described above; the local scene preview is not online multiplayer or voice transmission.
