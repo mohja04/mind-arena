@@ -1,6 +1,9 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.IO;
+#if PHOTON_FUSION
 using Fusion;
+#endif
 using SyndicateMafia.Client;
 using SyndicateMafia.Networking;
 using SyndicateMafia.Presentation;
@@ -35,10 +38,11 @@ namespace SyndicateMafia.Editor
                     ValidateActiveScene(errors, warnings);
             }
 
-            var manifest = AssetDatabase.LoadAssetAtPath<TextAsset>("Packages/manifest.json");
-            if (manifest == null || !manifest.text.Contains("com.unity.render-pipelines.universal"))
+            string manifestPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Packages", "manifest.json"));
+            string manifest = File.Exists(manifestPath) ? File.ReadAllText(manifestPath) : string.Empty;
+            if (!manifest.Contains("com.unity.render-pipelines.universal"))
                 errors.Add("URP package dependency is missing from Packages/manifest.json.");
-            if (manifest == null || !manifest.text.Contains("com.unity.textmeshpro"))
+            if (!manifest.Contains("com.unity.textmeshpro"))
                 warnings.Add("TextMeshPro package dependency was not found.");
 
 #if PHOTON_FUSION
