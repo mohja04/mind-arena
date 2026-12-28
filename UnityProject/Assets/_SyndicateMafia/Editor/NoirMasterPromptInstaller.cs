@@ -122,6 +122,54 @@ namespace SyndicateMafia.Editor
             Transform inner = FindTransform("Chandelier_Ring_Inner");
             if (outer != null) outer.localScale = new Vector3(3.2f,1f,3.2f);
             if (inner != null) inner.localScale = new Vector3(2.1f,1f,2.1f);
+
+            Transform pedestal = FindTransform("Table_Pedestal");
+            ReplaceMesh(pedestal, ProceduralMeshGenerator.CreateTablePedestal());
+            if (pedestal != null) { pedestal.localPosition = new Vector3(0,.22f,0); pedestal.localScale = new Vector3(.62f,1f,.62f); }
+
+            Material crystal = MakeGlassMaterial();
+            for (int i = 0; i < 10; i++)
+            {
+                Transform glass = FindTransform("Whiskey_Glass_" + i);
+                if (glass == null) continue;
+                ReplaceMesh(glass, ProceduralMeshGenerator.CreateWhiskeyTumbler());
+                glass.localPosition = new Vector3(glass.localPosition.x,1.47f,glass.localPosition.z);
+                glass.localScale = new Vector3(1.75f,1.75f,1.75f);
+                Renderer renderer = glass.GetComponent<Renderer>();
+                if (renderer != null) renderer.sharedMaterial = crystal;
+            }
+
+            Transform root = FindTransform("THE_SYNDICATE_SPEAKEASY");
+            if (root != null)
+            {
+                Transform decanter = root.Find("Whiskey_Decanter");
+                if (decanter == null) {
+                    GameObject go = new GameObject("Whiskey_Decanter");
+                    go.transform.SetParent(root,false);
+                    decanter = go.transform;
+                }
+                decanter.localPosition = new Vector3(0,1.46f,0);
+                decanter.localScale = new Vector3(1.55f,1.45f,1.55f);
+                if (decanter.GetComponent<MeshFilter>() == null) decanter.gameObject.AddComponent<MeshFilter>();
+                if (decanter.GetComponent<MeshRenderer>() == null) decanter.gameObject.AddComponent<MeshRenderer>();
+                ReplaceMesh(decanter, ProceduralMeshGenerator.CreateWhiskeyDecanter());
+                decanter.GetComponent<Renderer>().sharedMaterial = crystal;
+                EnsureCylinder(decanter,"Decanter_Amber_Whiskey",new Vector3(0,.10f,0),new Vector3(.105f,.09f,.105f),
+                    MakeMaterial("Amber_Whiskey",new Color(.48f,.19f,.045f),.05f));
+            }
+        }
+
+        private static Material MakeGlassMaterial()
+        {
+            Material glass = MakeMaterial("Crystal_Glass",new Color(.72f,.84f,.92f,.30f),.18f);
+            if (glass.HasProperty("_Surface")) glass.SetFloat("_Surface",1f);
+            if (glass.HasProperty("_Blend")) glass.SetFloat("_Blend",0f);
+            if (glass.HasProperty("_ZWrite")) glass.SetFloat("_ZWrite",0f);
+            glass.SetOverrideTag("RenderType","Transparent");
+            glass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            glass.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(glass);
+            return glass;
         }
 
         private static void UpgradeLighting()
@@ -258,6 +306,16 @@ namespace SyndicateMafia.Editor
         {
             Transform found = parent.Find(name);
             GameObject obj = found != null ? found.gameObject : GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            obj.name = name; obj.transform.SetParent(parent,false); obj.transform.localPosition = pos; obj.transform.localScale = scale;
+            Collider c = obj.GetComponent<Collider>(); if (c != null) Object.DestroyImmediate(c);
+            if (material != null) obj.GetComponent<Renderer>().sharedMaterial = material;
+            return obj;
+        }
+
+        private static GameObject EnsureCylinder(Transform parent, string name, Vector3 pos, Vector3 scale, Material material)
+        {
+            Transform found = parent.Find(name);
+            GameObject obj = found != null ? found.gameObject : GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             obj.name = name; obj.transform.SetParent(parent,false); obj.transform.localPosition = pos; obj.transform.localScale = scale;
             Collider c = obj.GetComponent<Collider>(); if (c != null) Object.DestroyImmediate(c);
             if (material != null) obj.GetComponent<Renderer>().sharedMaterial = material;
