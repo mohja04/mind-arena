@@ -155,6 +155,20 @@ namespace SyndicateMafia.Networking
                 nightRules.RegisterPlayer(id, role);
                 playerObjects[id].ServerSendPrivateRole(role);
             }
+
+            // Syndicate identity is delivered only through owner-targeted RPCs.
+            // No role or teammate list is written into replicated Networked properties.
+            var syndicateIds = new List<int>();
+            foreach (var entry in serverRoles)
+                if (entry.Value == MafiaRole.Mafia || entry.Value == MafiaRole.Godfather)
+                    syndicateIds.Add(entry.Key);
+
+            foreach (int memberId in syndicateIds)
+            {
+                if (!playerObjects.TryGetValue(memberId, out var memberObject)) continue;
+                foreach (int teammateId in syndicateIds)
+                    memberObject.ServerSendSyndicateTeammate(teammateId);
+            }
         }
 
         private void StartNight()
