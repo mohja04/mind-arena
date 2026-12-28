@@ -228,7 +228,15 @@ namespace SyndicateMafia.Editor
             if (target == null) return;
             MeshFilter filter = target.GetComponent<MeshFilter>();
             if (filter == null) filter = target.gameObject.AddComponent<MeshFilter>();
-            filter.sharedMesh = mesh;
+            string meshPath = "Assets/_SyndicateMafia/Materials/Generated/" + mesh.name + ".asset";
+            Mesh saved = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            if (saved == null) {
+                AssetDatabase.CreateAsset(mesh, meshPath);
+                saved = mesh;
+            } else if (mesh != saved) {
+                Object.DestroyImmediate(mesh);
+            }
+            filter.sharedMesh = saved;
         }
 
         private static GameObject EnsureCube(Transform parent, string name, Vector3 pos, Vector3 scale, Material material)
