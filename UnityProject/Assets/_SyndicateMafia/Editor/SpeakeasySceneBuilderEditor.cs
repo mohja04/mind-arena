@@ -44,8 +44,6 @@ namespace SyndicateMafia.Editor
                 }
             }
 
-            MafiaSceneDirector oldDirector = Object.FindObjectOfType<MafiaSceneDirector>();
-            if (oldDirector != null) Undo.DestroyObjectImmediate(oldDirector);
             GameObject systems = GameObject.Find("SYSTEMS");
             if (systems == null) systems = new GameObject("SYSTEMS");
             if (systems.GetComponent<CinematicCameraDirector>() == null)
