@@ -53,8 +53,7 @@ namespace SyndicateMafia.Client
                 return;
             }
 
-            if ((phase == MafiaGamePhase.IndividualTurns || phase == MafiaGamePhase.RoleReveal) &&
-                phase == MafiaGamePhase.IndividualTurns && activeSpeakerSeatIndex >= 0)
+            if (phase == MafiaGamePhase.IndividualTurns && activeSpeakerSeatIndex >= 0)
             {
                 target = FindSeatAnchor(activeSpeakerSeatIndex);
                 if (target != null) return;
