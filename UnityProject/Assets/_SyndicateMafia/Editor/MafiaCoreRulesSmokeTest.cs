@@ -25,7 +25,12 @@ namespace SyndicateMafia.Editor
             int[] counts = { 6, 8, 12, 16 };
             foreach (int playerCount in counts)
             {
-                var deck = MafiaRoleDeckRules.CreateDeck(playerCount, 1930 + playerCount);\n                var productionDeck = MafiaRoleDeckRules.CreateDeck(playerCount);\n                Require(productionDeck.Count == playerCount, "Secure role deck size mismatch.");\n                Require(Count(productionDeck, MafiaRole.Godfather) == 1, "Secure deck must contain one Godfather.");\n                Require(Count(productionDeck, MafiaRole.Doctor) == 1, "Secure deck must contain one Doctor.");\n                Require(Count(productionDeck, MafiaRole.Detective) == 1, "Secure deck must contain one Detective.");
+                var deck = MafiaRoleDeckRules.CreateDeck(playerCount, 1930 + playerCount);
+                var productionDeck = MafiaRoleDeckRules.CreateDeck(playerCount);
+                Require(productionDeck.Count == playerCount, "Secure role deck size mismatch.");
+                Require(Count(productionDeck, MafiaRole.Godfather) == 1, "Secure deck must contain one Godfather.");
+                Require(Count(productionDeck, MafiaRole.Doctor) == 1, "Secure deck must contain one Doctor.");
+                Require(Count(productionDeck, MafiaRole.Detective) == 1, "Secure deck must contain one Detective.");
                 Require(deck.Count == playerCount, "Role deck size mismatch.");
                 Require(Count(deck, MafiaRole.Godfather) == 1, "Expected exactly one Godfather.");
                 Require(Count(deck, MafiaRole.Doctor) == 1, "Expected exactly one Doctor.");
