@@ -11,6 +11,7 @@ namespace SyndicateMafia.Client
     {
         private MafiaFusionAuthority authority;
         private MafiaFusionRunnerBootstrap runnerBootstrap;
+        private MafiaSceneDirector sceneDirector;
         private MafiaPlayerNetworkObject localPlayer;
         private MafiaPlayerNetworkObject[] networkPlayers = new MafiaPlayerNetworkObject[0];
         private MafiaSeatAvatar[] seatViews = new MafiaSeatAvatar[0];
@@ -45,6 +46,9 @@ namespace SyndicateMafia.Client
             if (authority != null && localPlayer != null)
             {
                 SyncPublicSeatPresentation();
+                if (sceneDirector != null)
+                    sceneDirector.SetPhase(authority.CurrentPhase, authority.ActiveSpeakerPlayerId,
+                        localPlayer.PublicSeatIndex, FindSeatIndexByPlayerId(authority.ActiveSpeakerPlayerId));
                 if (authority.CurrentPhase != previousPhase)
                 {
                     if (authority.CurrentPhase == MafiaGamePhase.RoleReveal)
@@ -65,6 +69,7 @@ namespace SyndicateMafia.Client
             }
             authority = FindObjectOfType<MafiaFusionAuthority>();
             runnerBootstrap = FindObjectOfType<MafiaFusionRunnerBootstrap>();
+            sceneDirector = FindObjectOfType<MafiaSceneDirector>();
             networkPlayers = FindObjectsOfType<MafiaPlayerNetworkObject>();
             seatViews = FindObjectsOfType<MafiaSeatAvatar>();
             localPlayer = null;
@@ -129,6 +134,15 @@ namespace SyndicateMafia.Client
                 }
                 view.SetMicrophoneOpen(open);
             }
+        }
+
+        private int FindSeatIndexByPlayerId(int playerId)
+        {
+            if (playerId <= 0) return -1;
+            foreach (var player in networkPlayers)
+                if (player != null && player.PublicPlayerId == playerId)
+                    return player.PublicSeatIndex;
+            return -1;
         }
 
         private MafiaSeatAvatar FindSeat(int seatIndex)
