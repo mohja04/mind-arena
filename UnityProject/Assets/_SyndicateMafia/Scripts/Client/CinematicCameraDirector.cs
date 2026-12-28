@@ -18,7 +18,6 @@ namespace SyndicateMafia.Client
         private Transform target;
         private Vector3 velocity;
         private float noiseSeed;
-        private Vector3 baseTargetPosition;
 
         private void Awake()
         {
