@@ -87,9 +87,9 @@ namespace SyndicateMafia.Editor
             Transform plate = avatar.Find("Player_Nameplate");
             if (plate != null)
             {
-                EnsureCube(plate, "Nameplate_GoldFrame", Vector3.zero + new Vector3(0,0,-.045f),
+                EnsureCube(plate, "Nameplate_GoldFrame", Vector3.zero + new Vector3(0,0,-.09f),
                     new Vector3(.94f,.22f,.045f), FindMaterial("Antique_brass"));
-                EnsureCube(plate, "Nameplate_Backing", new Vector3(0,0,-.014f),
+                EnsureCube(plate, "Nameplate_Backing", new Vector3(0,0,-.045f),
                     new Vector3(.89f,.17f,.045f), MakeMaterial("Smoked_Obsidian", new Color(.012f,.016f,.024f), .55f));
                 NoirNameplateUI ui = plate.GetComponent<NoirNameplateUI>();
                 if (ui == null) Undo.AddComponent<NoirNameplateUI>(plate.gameObject);
