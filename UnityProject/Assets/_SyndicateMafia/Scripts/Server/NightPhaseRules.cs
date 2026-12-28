@@ -13,7 +13,7 @@ namespace SyndicateMafia.Server
         private readonly Dictionary<int, MafiaRole> roles = new Dictionary<int, MafiaRole>();
         private readonly HashSet<int> alive = new HashSet<int>();
         private readonly Dictionary<int, int> mafiaVotes = new Dictionary<int, int>();
-        private readonly HashSet<int> detectiveUsed = new HashSet<int>();
+        private readonly Dictionary<int, int> detectiveTargetByPlayer = new Dictionary<int, int>();
         private int protectedPlayerId = -1;
         private bool godfatherAppearsInnocent;
 
@@ -37,7 +37,7 @@ namespace SyndicateMafia.Server
             roles.Remove(playerId);
             alive.Remove(playerId);
             mafiaVotes.Remove(playerId);
-            detectiveUsed.Remove(playerId);
+            detectiveTargetByPlayer.Remove(playerId);
             if (protectedPlayerId == playerId) protectedPlayerId = -1;
             var removeVotes = new List<int>();
             foreach (var vote in mafiaVotes)
@@ -75,8 +75,9 @@ namespace SyndicateMafia.Server
                     { error = "Only the Detective may investigate."; return false; }
                     if (actorId == targetId)
                     { error = "Cannot investigate yourself."; return false; }
-                    if (!detectiveUsed.Add(actorId))
+                    if (detectiveTargetByPlayer.ContainsKey(actorId))
                     { error = "Investigation already used this night."; return false; }
+                    detectiveTargetByPlayer.Add(actorId, targetId);
                     return true;
 
                 default:
@@ -86,12 +87,16 @@ namespace SyndicateMafia.Server
         }
 
         // Call only after validating a Detective request. Return only to that player's targeted RPC.
+        // The stored target prevents a client from probing arbitrary roles after one valid scan.
         public bool GetInvestigationResultForDetective(int detectiveId, int targetId)
         {
-            if (!detectiveUsed.Contains(detectiveId) ||
+            if (!alive.Contains(detectiveId) ||
                 !roles.TryGetValue(detectiveId, out var role) ||
-                role != MafiaRole.Detective)
-                throw new System.InvalidOperationException("No authorized investigation.");
+                role != MafiaRole.Detective ||
+                !detectiveTargetByPlayer.TryGetValue(detectiveId, out int authorizedTarget) ||
+                authorizedTarget != targetId)
+                throw new System.InvalidOperationException("No authorized investigation for this target.");
+
             if (godfatherAppearsInnocent && roles.TryGetValue(targetId, out var targetRole) &&
                 targetRole == MafiaRole.Godfather) return false;
             return IsSyndicate(targetId);
@@ -127,7 +132,7 @@ namespace SyndicateMafia.Server
         public void ResetForNextNight()
         {
             mafiaVotes.Clear();
-            detectiveUsed.Clear();
+            detectiveTargetByPlayer.Clear();
             protectedPlayerId = -1;
         }
     }
