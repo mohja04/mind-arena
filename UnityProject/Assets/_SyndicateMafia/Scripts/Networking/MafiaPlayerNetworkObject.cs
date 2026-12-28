@@ -1,5 +1,5 @@
 #if PHOTON_FUSION
-using Photon.Fusion;
+using Fusion;
 using SyndicateMafia.Core;
 using UnityEngine;
 
