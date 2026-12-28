@@ -1,4 +1,5 @@
 #if PHOTON_FUSION
+using System.Collections.Generic;
 using Fusion;
 using SyndicateMafia.Core;
 using SyndicateMafia.Networking;
@@ -15,6 +16,7 @@ namespace SyndicateMafia.Client
         private MafiaPlayerNetworkObject localPlayer;
         private MafiaPlayerNetworkObject[] networkPlayers = new MafiaPlayerNetworkObject[0];
         private MafiaSeatAvatar[] seatViews = new MafiaSeatAvatar[0];
+        private readonly HashSet<int> syndicatePlayerIds = new HashSet<int>();
         private int selectedPlayerId = -1;
         private string privateInvestigationMessage = string.Empty;
         private float nextRosterRefresh;
@@ -37,6 +39,7 @@ namespace SyndicateMafia.Client
             {
                 localPlayer.InvestigationResultReceived -= OnInvestigationResult;
                 localPlayer.MafiaTeamSelectionReceived -= OnMafiaTeamSelection;
+                localPlayer.SyndicateTeammateReceived -= OnSyndicateTeammate;
             }
         }
 
@@ -66,7 +69,9 @@ namespace SyndicateMafia.Client
             {
                 localPlayer.InvestigationResultReceived -= OnInvestigationResult;
                 localPlayer.MafiaTeamSelectionReceived -= OnMafiaTeamSelection;
+                localPlayer.SyndicateTeammateReceived -= OnSyndicateTeammate;
             }
+            syndicatePlayerIds.Clear();
             authority = FindObjectOfType<MafiaFusionAuthority>();
             runnerBootstrap = FindObjectOfType<MafiaFusionRunnerBootstrap>();
             sceneDirector = FindObjectOfType<MafiaSceneDirector>();
@@ -85,6 +90,10 @@ namespace SyndicateMafia.Client
             {
                 localPlayer.InvestigationResultReceived += OnInvestigationResult;
                 localPlayer.MafiaTeamSelectionReceived += OnMafiaTeamSelection;
+                localPlayer.SyndicateTeammateReceived += OnSyndicateTeammate;
+                if (localPlayer.HasPrivateRole &&
+                    (localPlayer.PrivateRole == MafiaRole.Mafia || localPlayer.PrivateRole == MafiaRole.Godfather))
+                    syndicatePlayerIds.Add(localPlayer.PublicPlayerId);
             }
             nextRosterRefresh = Time.time + 1f;
         }
@@ -97,6 +106,11 @@ namespace SyndicateMafia.Client
         private void OnMafiaTeamSelection(int actorId, int targetId)
         {
             selectedPlayerId = targetId;
+        }
+
+        private void OnSyndicateTeammate(int playerId)
+        {
+            if (playerId > 0) syndicatePlayerIds.Add(playerId);
         }
 
         private void SyncPublicSeatPresentation()
