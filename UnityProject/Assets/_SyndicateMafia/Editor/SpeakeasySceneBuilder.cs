@@ -74,10 +74,9 @@ namespace SyndicateMafia.Editor
             OrganizeSceneHierarchy(root.transform, systems.transform);
             systems.AddComponent<MafiaSceneDirector>();
 
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.11f, 0.13f, 0.17f);
-            RenderSettings.ambientEquatorColor = new Color(0.055f, 0.045f, 0.04f);
-            RenderSettings.ambientGroundColor = new Color(0.018f, 0.016f, 0.015f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.027f, 0.035f, 0.059f);
+            RenderSettings.ambientIntensity = 0.15f;
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.045f, 0.047f, 0.055f);
             RenderSettings.fogMode = FogMode.Exponential;
@@ -360,14 +359,18 @@ namespace SyndicateMafia.Editor
 
         private static void BuildLighting(Transform root)
         {
-            var key = new GameObject("Warm_Key_Light").AddComponent<Light>();
+            var key = new GameObject("Hero_Table_Spotlight").AddComponent<Light>();
             key.transform.SetParent(root);
-            key.type = LightType.Point;
-            key.transform.position = new Vector3(0, 5.3f, 0);
-            key.color = new Color(1f, 0.62f, 0.32f);
-            key.intensity = 950f;
-            key.range = 13f;
+            key.type = LightType.Spot;
+            key.transform.position = new Vector3(0, 6.25f, 0);
+            key.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            key.color = new Color(1f, 0.894f, 0.71f);
+            key.intensity = 18f;
+            key.range = 18f;
+            key.spotAngle = 52f;
+            key.innerSpotAngle = 25f;
             key.shadows = LightShadows.Soft;
+            key.shadowResolution = LightShadowResolution.VeryHigh;
 
             for (int i = 0; i < 4; i++)
             {
@@ -378,8 +381,8 @@ namespace SyndicateMafia.Editor
                 var light = lightObject.AddComponent<Light>();
                 light.type = LightType.Point;
                 light.color = new Color(1f, 0.48f, 0.21f);
-                light.intensity = 380f;
-                light.range = 6f;
+                light.intensity = 1.8f;
+                light.range = 3.5f;
             }
 
             var moonObject = new GameObject("Cold_Moonlight_Directional");
@@ -414,25 +417,28 @@ namespace SyndicateMafia.Editor
 
             if (!profile.TryGet(out Bloom bloom)) bloom = profile.Add<Bloom>(true);
             bloom.active = true;
-            bloom.threshold.value = 1.12f;
-            bloom.intensity.value = 0.28f;
-            bloom.scatter.value = 0.62f;
+            bloom.threshold.value = 1.15f;
+            bloom.intensity.value = 0.22f;
+            bloom.scatter.value = 0.65f;
+            bloom.tint.value = new Color(1f, 0.941f, 0.831f);
 
             if (!profile.TryGet(out ColorAdjustments grade)) grade = profile.Add<ColorAdjustments>(true);
             grade.active = true;
-            grade.postExposure.value = -0.18f;
-            grade.contrast.value = 16f;
-            grade.saturation.value = -12f;
-            grade.colorFilter.value = new Color(1f, 0.91f, 0.79f);
+            grade.postExposure.value = 0.15f;
+            grade.contrast.value = 22f;
+            grade.saturation.value = -18f;
+            grade.colorFilter.value = new Color(0.961f, 0.969f, 1f);
 
             if (!profile.TryGet(out Vignette vignette)) vignette = profile.Add<Vignette>(true);
             vignette.active = true;
-            vignette.intensity.value = 0.24f;
-            vignette.smoothness.value = 0.62f;
+            vignette.color.value = new Color(0.008f, 0.012f, 0.02f);
+            vignette.intensity.value = 0.42f;
+            vignette.smoothness.value = 0.38f;
 
             if (!profile.TryGet(out FilmGrain grain)) grain = profile.Add<FilmGrain>(true);
             grain.active = true;
-            grain.intensity.value = 0.08f;
+            grain.intensity.value = 0.18f;
+            grain.response.value = 0.8f;
 
             if (!profile.TryGet(out Tonemapping tone)) tone = profile.Add<Tonemapping>(true);
             tone.active = true;
