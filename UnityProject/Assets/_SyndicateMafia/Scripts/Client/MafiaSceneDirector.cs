@@ -13,12 +13,14 @@ namespace SyndicateMafia.Client
         [SerializeField, Min(0.1f)] private float transitionSpeed = 3.5f;
 
         private Transform target;
+        private CinematicCameraDirector cinematicDirector;
         private MafiaGamePhase lastPhase = (MafiaGamePhase)(-1);
         private int lastSpeaker = int.MinValue;
         private int lastLocalSeat = int.MinValue;
 
         private void Awake()
         {
+            cinematicDirector = GetComponent<CinematicCameraDirector>();
             if (sceneCamera == null) sceneCamera = Camera.main;
             if (wideTableAnchor == null)
             {
@@ -46,6 +48,16 @@ namespace SyndicateMafia.Client
             lastPhase = phase;
             lastSpeaker = activeSpeakerPlayerId;
             lastLocalSeat = localSeatIndex;
+
+            if (cinematicDirector != null)
+            {
+                if (phase == MafiaGamePhase.Night) cinematicDirector.ShowNight();
+                else if ((phase == MafiaGamePhase.IndividualTurns || phase == MafiaGamePhase.RoleReveal) &&
+                         (phase == MafiaGamePhase.RoleReveal ? localSeatIndex : activeSpeakerSeatIndex) >= 0)
+                    cinematicDirector.FocusSeat(phase == MafiaGamePhase.RoleReveal ? localSeatIndex : activeSpeakerSeatIndex);
+                else cinematicDirector.ShowOverview();
+                return;
+            }
 
             if (phase == MafiaGamePhase.Night)
             {
@@ -79,6 +91,7 @@ namespace SyndicateMafia.Client
 
         private void LateUpdate()
         {
+            if (cinematicDirector != null) return;
             if (sceneCamera == null || target == null) return;
             float blend = 1f - Mathf.Exp(-transitionSpeed * Time.unscaledDeltaTime);
             sceneCamera.transform.position = Vector3.Lerp(sceneCamera.transform.position, target.position, blend);
