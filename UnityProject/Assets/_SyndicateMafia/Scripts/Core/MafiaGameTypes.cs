@@ -34,7 +34,7 @@ namespace SyndicateMafia.Core
         public readonly int ActorPlayerId;
         public readonly int TargetPlayerId;
         public readonly NightActionType Type;
-        public MafiaNightAction(int actorSeat, int targetSeat, NightActionType type)
-        { ActorPlayerId = actorSeat; TargetPlayerId = targetSeat; Type = type; }
+        public MafiaNightAction(int actorPlayerId, int targetPlayerId, NightActionType type)
+        { ActorPlayerId = actorPlayerId; TargetPlayerId = targetPlayerId; Type = type; }
     }
 }
