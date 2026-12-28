@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using SyndicateMafia.Presentation;
+using SyndicateMafia.Client;
 
 namespace SyndicateMafia.EditorTools
 {
@@ -13,12 +14,15 @@ namespace SyndicateMafia.EditorTools
         public static void ApplyPresentationPolish()
         {
             int updated = 0;
+            var root = GameObject.Find("THE_SYNDICATE_SPEAKEASY");
+            if (root != null && root.GetComponent<MafiaSpeakeasyAtmosphere>() == null)
+                root.AddComponent<MafiaSpeakeasyAtmosphere>();
             Transform[] all = Resources.FindObjectsOfTypeAll<Transform>();
             foreach (Transform item in all)
             {
                 if (item == null || !item.gameObject.scene.IsValid() || !item.gameObject.scene.isLoaded)
                     continue;
-                if (item.name != "MobsterAvatar")
+                if (item.name != "Mobster_Body")
                     continue;
                 if (item.GetComponent<MafiaAvatarIdleMotion>() == null)
                 {
@@ -34,7 +38,7 @@ namespace SyndicateMafia.EditorTools
             }
             else
             {
-                Debug.Log("Syndicate Mafia: no MobsterAvatar objects needed updating. Open Scene_SpeakeasyMain first.");
+                Debug.Log("Syndicate Mafia: no Mobster_Body objects needed updating. Open Scene_SpeakeasyMain first.");
             }
         }
     }
