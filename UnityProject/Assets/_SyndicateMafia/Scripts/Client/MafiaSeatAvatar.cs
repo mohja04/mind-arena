@@ -17,6 +17,10 @@ namespace SyndicateMafia.Client
         [SerializeField] private Renderer microphoneIndicator;
         public bool IsAlive { get; private set; } = true;
         public bool IsMicrophoneOpen { get; private set; }
+        private MaterialPropertyBlock microphonePropertyBlock;
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
         public void Configure(int playerId, int seatIndex, string displayName,
             GameObject glow, GameObject fedora, GameObject hood, Renderer micIndicator)
@@ -42,15 +46,26 @@ namespace SyndicateMafia.Client
         {
             IsMicrophoneOpen = isOpen && IsAlive;
             if (microphoneIndicator == null) return;
-            var material = microphoneIndicator.material;
-            material.color = IsMicrophoneOpen
+            // Per-renderer overrides avoid creating/leaking material instances in Edit Mode.
+            if (microphonePropertyBlock == null)
+                microphonePropertyBlock = new MaterialPropertyBlock();
+
+            microphoneIndicator.GetPropertyBlock(microphonePropertyBlock);
+            Color indicatorColor = IsMicrophoneOpen
                 ? new Color(0.10f, 0.72f, 0.30f)
                 : new Color(0.62f, 0.055f, 0.045f);
-            if (material.HasProperty("_EmissionColor"))
+
+            Material shared = microphoneIndicator.sharedMaterial;
+            if (shared != null)
             {
-                material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", material.color * (IsMicrophoneOpen ? 1.5f : 0.35f));
+                if (shared.HasProperty(ColorId))
+                    microphonePropertyBlock.SetColor(ColorId, indicatorColor);
+                if (shared.HasProperty(BaseColorId))
+                    microphonePropertyBlock.SetColor(BaseColorId, indicatorColor);
+                if (shared.HasProperty(EmissionColorId))
+                    microphonePropertyBlock.SetColor(EmissionColorId, indicatorColor * (IsMicrophoneOpen ? 1.5f : 0.35f));
             }
+            microphoneIndicator.SetPropertyBlock(microphonePropertyBlock);
         }
 
         public void SetEliminated(bool eliminated)
