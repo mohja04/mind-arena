@@ -7,6 +7,7 @@ Run **Syndicate Mafia → Build Speakeasy Scene**. The Editor builder creates an
 ```text
 THE_SYNDICATE_SPEAKEASY
 ├── SYSTEMS
+│   ├── MafiaSceneDirector
 │   ├── MafiaNoirHUD (local preview) OR MafiaFusionHUD (Fusion build)
 │   ├── MafiaFusionRunnerBootstrap (Fusion build only)
 │   └── EventSystem
@@ -36,6 +37,7 @@ The root also owns the procedural room-tone and practical-light atmosphere compo
 ## Local preview
 - Open `Assets/_SyndicateMafia/Scenes/Scene_SpeakeasyMain.unity` and press Play.
 - The local preview HUD demonstrates role reveal, phase changes, seat selection, and 60-second speaking turns.
+- The Fusion HUD moves the camera between the wide table, night ceiling, local role seat, and active speaker seat using the generated anchors.
 - Local preview does not connect players, enforce secret roles between clients, submit real votes, or transmit voice.
 
 ## Optional Photon Fusion 2 host/client playtest
