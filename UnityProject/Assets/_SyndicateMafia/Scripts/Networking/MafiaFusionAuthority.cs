@@ -144,7 +144,7 @@ namespace SyndicateMafia.Networking
         {
             var orderedIds = new List<int>(alivePlayers);
             orderedIds.Sort((a, b) => seatByPlayer[a].CompareTo(seatByPlayer[b]));
-            var deck = MafiaRoleDeckRules.CreateDeck(orderedIds.Count, System.Environment.TickCount);
+            var deck = MafiaRoleDeckRules.CreateDeck(orderedIds.Count);
             nightRules = new NightPhaseRules();
             nightRules.SetGodfatherAppearsInnocent(settings.GodfatherAppearsInnocentToDetective);
             for (int i = 0; i < orderedIds.Count; i++)
