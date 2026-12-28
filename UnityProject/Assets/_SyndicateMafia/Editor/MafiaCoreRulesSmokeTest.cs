@@ -72,6 +72,17 @@ namespace SyndicateMafia.Editor
             godfatherRules.RegisterPlayer(4, MafiaRole.Detective);
             Require(godfatherRules.TrySubmit(4, 1, NightActionType.Investigate, out _), "Detective scan on Godfather should be accepted.");
             Require(!godfatherRules.GetInvestigationResultForDetective(4, 1), "Godfather should appear innocent when setting is enabled.");
+
+            var tieRules = new NightPhaseRules();
+            tieRules.RegisterPlayer(1, MafiaRole.Godfather);
+            tieRules.RegisterPlayer(2, MafiaRole.Mafia);
+            tieRules.RegisterPlayer(3, MafiaRole.Doctor);
+            tieRules.RegisterPlayer(4, MafiaRole.Citizen);
+            tieRules.RegisterPlayer(5, MafiaRole.Citizen);
+            tieRules.RegisterPlayer(6, MafiaRole.Citizen);
+            Require(tieRules.TrySubmit(1, 4, NightActionType.Assassinate, out _), "First Syndicate night vote should pass.");
+            Require(tieRules.TrySubmit(2, 5, NightActionType.Assassinate, out _), "Second Syndicate night vote should pass.");
+            Require(tieRules.ResolveAssassinationTarget() == -1, "A tied Syndicate target vote must result in no elimination.");
         }
 
         private static void TestVotingRules()
@@ -95,6 +106,15 @@ namespace SyndicateMafia.Editor
             Require(rules.Resolve() == 3, "Expected player 3 to be eliminated.");
             rules.SetPlayerAlive(3, false);
             Require(!rules.TryCastVote(3, 2, out _), "Eliminated player must not vote.");
+
+            var tieRules = new MafiaVoteRules();
+            for (int i = 1; i <= 4; i++) tieRules.RegisterPlayer(i, i - 1);
+            tieRules.BeginVoting(false);
+            Require(tieRules.TryCastVote(1, 2, out _), "Tie test ballot 1 should pass.");
+            Require(tieRules.TryCastVote(2, 1, out _), "Tie test ballot 2 should pass.");
+            Require(tieRules.TryCastVote(3, 2, out _), "Tie test ballot 3 should pass.");
+            Require(tieRules.TryCastVote(4, 1, out _), "Tie test ballot 4 should pass.");
+            Require(tieRules.Resolve() == -1, "A tied public vote must not eliminate a player.");
         }
 
         private static void TestTurnQueue()
