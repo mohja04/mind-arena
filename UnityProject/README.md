@@ -89,3 +89,7 @@ This branch now includes the generated-scene hierarchy, 16 named seats and avata
 - **Art and release QA:** the generated mobster figures are procedural placeholders, not final character models. No Unity build or runtime test has been executed by this repository automation.
 
 Never commit Photon or Agora credentials, app certificates, access tokens, or private backend keys to this repository.
+
+
+## Repair a missing/corrupt URP Shader Graph package
+If Unity reports a missing file under `Library/PackageCache` (for example a URP `.shadergraph` file), close Unity completely and run `Repair-Unity-Packages.bat` from this folder. The script removes only the generated `Library/PackageCache` folder and `Packages/packages-lock.json`, while preserving `Assets`, `ProjectSettings`, `Packages/manifest.json`, and all game source files. Reopen this project with Unity 2022.3.62f1 and allow Package Manager to resolve packages again. Do not run the script while Unity is open.
