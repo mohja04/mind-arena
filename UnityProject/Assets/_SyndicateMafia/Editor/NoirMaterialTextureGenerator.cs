@@ -6,7 +6,7 @@ namespace SyndicateMafia.Editor
 {
     internal static class NoirMaterialTextureGenerator
     {
-        private const int Size = 512;
+        private const int Size = 1024;
         private static Texture2D Make(string file, int kind)
         {
             string path = "Assets/_SyndicateMafia/Materials/Generated/" + file + ".asset";
