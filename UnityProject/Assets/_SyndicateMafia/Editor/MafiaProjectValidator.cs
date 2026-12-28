@@ -5,8 +5,10 @@ using System.IO;
 using Fusion;
 #endif
 using SyndicateMafia.Client;
-using SyndicateMafia.Networking;
 using SyndicateMafia.Presentation;
+#if PHOTON_FUSION
+using SyndicateMafia.Networking;
+#endif
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
