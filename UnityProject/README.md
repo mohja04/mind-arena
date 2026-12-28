@@ -103,3 +103,5 @@ If Unity reports a missing file under `Library/PackageCache` (for example a URP 
 - `CinematicCameraDirector` provides smooth overview/night/seat focus shots with restrained Perlin handheld motion. `MafiaSceneDirector` now routes game phase changes to it when installed.
 - The existing builder still owns geometry, URP volume and lighting. This pass does not yet claim the full art direction brief is complete: articulated finger animation, cigar smoke/props per seat, TMP framed nameplate panels, volumetric lighting, audio foley/jazz layers and runtime speaking/accused/eliminated event wiring remain follow-up tasks.
 - Verification: source was committed to the modernization branch, but Unity 2022.3.62f1 compilation, scene rendering and Play Mode behavior must still be checked in the Editor. No zero-warning/zero-error claim is made until those tests pass.
+
+- The scene builder's lighting pass now uses a warm 52° hero-table spot with 25° inner cone and soft very-high-resolution shadows, restrained 1.8-intensity / 3.5 m wall accents, deep flat blue-black ambient fill, ACES tonemapping, and the requested noir bloom/vignette/color-grade/film-grain starting values.
