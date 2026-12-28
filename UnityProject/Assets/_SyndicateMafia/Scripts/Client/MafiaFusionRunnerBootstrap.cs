@@ -175,10 +175,19 @@ namespace SyndicateMafia.Client
 
         private static MafiaSeatAvatar FindSeat(int seatIndex)
         {
-            var seats = FindObjectsOfType<MafiaSeatAvatar>();
+            var seats = FindSeatAvatars();
             foreach (var seat in seats)
                 if (seat != null && seat.SeatIndex == seatIndex) return seat;
             return null;
+        }
+
+        private static MafiaSeatAvatar[] FindSeatAvatars()
+        {
+#if UNITY_2023_1_OR_NEWER
+            return UnityEngine.Object.FindObjectsByType<MafiaSeatAvatar>(FindObjectsSortMode.None);
+#else
+            return UnityEngine.Object.FindObjectsOfType<MafiaSeatAvatar>();
+#endif
         }
 
         private void OnGUI()
