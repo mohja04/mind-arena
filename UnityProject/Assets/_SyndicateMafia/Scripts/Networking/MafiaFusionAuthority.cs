@@ -1,6 +1,6 @@
 #if PHOTON_FUSION
 using System.Collections.Generic;
-using Photon.Fusion;
+using Fusion;
 using SyndicateMafia.Core;
 using SyndicateMafia.Server;
 using UnityEngine;
