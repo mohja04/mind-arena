@@ -66,7 +66,7 @@ namespace SyndicateMafia.Client
             var activeScene = SceneManager.GetActiveScene();
             var sceneRef = SceneRef.FromIndex(activeScene.buildIndex);
             var sceneInfo = new NetworkSceneInfo();
-            if (sceneRef.IsValid) sceneInfo.AddSceneRef(sceneRef, LoadSceneMode.Additive);
+            if (sceneRef.IsValid) sceneInfo.AddSceneRef(sceneRef, LoadSceneMode.Single);
 
             StartGameResult result;
             try
