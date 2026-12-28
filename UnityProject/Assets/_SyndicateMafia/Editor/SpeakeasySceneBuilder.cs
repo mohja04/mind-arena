@@ -6,8 +6,9 @@ using UnityEngine.SceneManagement;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using SyndicateMafia.Client;
+using SyndicateMafia.Presentation;
 #if PHOTON_FUSION
-using Photon.Fusion;
+using Fusion;
 using SyndicateMafia.Networking;
 #endif
 
@@ -50,6 +51,7 @@ namespace SyndicateMafia.Editor
             BuildSeats(root.transform, leather, brass, skin, suit, hat, goldGlow, mutedMic, hoodMat);
             BuildCeiling(root.transform, darkWood, brass, goldGlow);
             BuildLighting(root.transform);
+            root.AddComponent<MafiaSpeakeasyAtmosphere>();
             BuildGlobalVolume(root.transform);
             BuildCamera(root.transform);
 
@@ -212,6 +214,7 @@ namespace SyndicateMafia.Editor
                 }
 
                 var body = Capsule("Mobster_Body", seat.transform, new Vector3(0, 1.36f, 0.12f), new Vector3(0.78f, 1.2f, 0.58f), suit);
+                body.AddComponent<MafiaAvatarIdleMotion>();
                 var head = Sphere("Mobster_Head", seat.transform, new Vector3(0, 2.25f, 0.16f), new Vector3(0.48f, 0.55f, 0.46f), skin);
                 var fedora = new GameObject("Fedora");
                 fedora.transform.SetParent(seat.transform, false);
