@@ -22,22 +22,28 @@ namespace SyndicateMafia.Editor
 
         private static void TestRoleDeck()
         {
-            int[] counts = { 6, 8, 12, 16 };
-            foreach (int playerCount in counts)
+            for (int playerCount = 6; playerCount <= 16; playerCount++)
             {
                 var deck = MafiaRoleDeckRules.CreateDeck(playerCount, 1930 + playerCount);
                 var productionDeck = MafiaRoleDeckRules.CreateDeck(playerCount);
-                Require(productionDeck.Count == playerCount, "Secure role deck size mismatch.");
+                int expectedMafia = playerCount <= 10 ? 1 : playerCount <= 13 ? 2 : 3;
+
+                Require(productionDeck.Count == playerCount, "Secure role deck size mismatch at " + playerCount + " players.");
                 Require(Count(productionDeck, MafiaRole.Godfather) == 1, "Secure deck must contain one Godfather.");
                 Require(Count(productionDeck, MafiaRole.Doctor) == 1, "Secure deck must contain one Doctor.");
                 Require(Count(productionDeck, MafiaRole.Detective) == 1, "Secure deck must contain one Detective.");
+                Require(Count(productionDeck, MafiaRole.Mafia) == expectedMafia, "Secure deck Mafia count mismatch.");
+
                 Require(deck.Count == playerCount, "Role deck size mismatch.");
                 Require(Count(deck, MafiaRole.Godfather) == 1, "Expected exactly one Godfather.");
                 Require(Count(deck, MafiaRole.Doctor) == 1, "Expected exactly one Doctor.");
                 Require(Count(deck, MafiaRole.Detective) == 1, "Expected exactly one Detective.");
-                int expectedMafia = playerCount <= 10 ? 1 : playerCount <= 13 ? 2 : 3;
                 Require(Count(deck, MafiaRole.Mafia) == expectedMafia, "Mafia count mismatch.");
+                Require(Count(deck, MafiaRole.Citizen) == playerCount - expectedMafia - 3, "Citizen count mismatch.");
             }
+
+            RequireThrows<ArgumentOutOfRangeException>(() => MafiaRoleDeckRules.CreateDeck(5), "A five-player deck must be rejected.");
+            RequireThrows<ArgumentOutOfRangeException>(() => MafiaRoleDeckRules.CreateDeck(17), "A seventeen-player deck must be rejected.");
         }
 
         private static int Count(List<MafiaRole> roles, MafiaRole target)
@@ -60,10 +66,16 @@ namespace SyndicateMafia.Editor
             Require(rules.TrySubmit(1, 5, NightActionType.Assassinate, out _), "Godfather assassination should be accepted.");
             Require(rules.TrySubmit(2, 5, NightActionType.Assassinate, out _), "Mafia assassination should be accepted.");
             Require(!rules.TrySubmit(2, 1, NightActionType.Assassinate, out _), "Syndicate-on-Syndicate targeting must fail.");
+            Require(!rules.TrySubmit(5, 6, NightActionType.Assassinate, out _), "Citizen assassination must fail.");
             Require(rules.TrySubmit(3, 5, NightActionType.Protect, out _), "Doctor protection should be accepted.");
+            Require(!rules.TrySubmit(5, 6, NightActionType.Protect, out _), "Citizen protection must fail.");
             Require(rules.ResolveAssassinationTarget() == 5, "Mafia majority target mismatch.");
             Require(!rules.ShouldEliminate(5), "Doctor protection should block elimination.");
+
             Require(rules.TrySubmit(4, 5, NightActionType.Investigate, out _), "Detective's first scan should be accepted.");
+            Require(rules.GetInvestigationResultForDetective(4, 5) == false, "Citizen should not appear as Syndicate.");
+            RequireThrows<InvalidOperationException>(() => rules.GetInvestigationResultForDetective(4, 1),
+                "Detective must not be able to probe a different target after one scan.");
             Require(!rules.TrySubmit(4, 6, NightActionType.Investigate, out _), "Detective must not scan twice in one night.");
 
             var godfatherRules = new NightPhaseRules();
@@ -72,6 +84,22 @@ namespace SyndicateMafia.Editor
             godfatherRules.RegisterPlayer(4, MafiaRole.Detective);
             Require(godfatherRules.TrySubmit(4, 1, NightActionType.Investigate, out _), "Detective scan on Godfather should be accepted.");
             Require(!godfatherRules.GetInvestigationResultForDetective(4, 1), "Godfather should appear innocent when setting is enabled.");
+
+            var deadDetectiveRules = new NightPhaseRules();
+            deadDetectiveRules.RegisterPlayer(4, MafiaRole.Detective);
+            deadDetectiveRules.RegisterPlayer(2, MafiaRole.Mafia);
+            Require(deadDetectiveRules.TrySubmit(4, 2, NightActionType.Investigate, out _), "Living Detective scan should pass.");
+            deadDetectiveRules.SetPlayerAlive(4, false);
+            RequireThrows<InvalidOperationException>(() => deadDetectiveRules.GetInvestigationResultForDetective(4, 2),
+                "A dead Detective must not receive an investigation result.");
+
+            var resetRules = new NightPhaseRules();
+            resetRules.RegisterPlayer(4, MafiaRole.Detective);
+            resetRules.RegisterPlayer(5, MafiaRole.Citizen);
+            resetRules.RegisterPlayer(6, MafiaRole.Citizen);
+            Require(resetRules.TrySubmit(4, 5, NightActionType.Investigate, out _), "First-night scan should pass.");
+            resetRules.ResetForNextNight();
+            Require(resetRules.TrySubmit(4, 6, NightActionType.Investigate, out _), "Detective should be able to scan again next night.");
 
             var tieRules = new NightPhaseRules();
             tieRules.RegisterPlayer(1, MafiaRole.Godfather);
@@ -135,6 +163,13 @@ namespace SyndicateMafia.Editor
             Require(settings.IsValid(out _), "Valid 60-second room settings were rejected.");
             settings.IndividualTurnSeconds = 59;
             Require(!settings.IsValid(out _), "Speaking duration must remain exactly 60 seconds.");
+        }
+
+        private static void RequireThrows<T>(Action action, string message) where T : Exception
+        {
+            try { action(); }
+            catch (T) { return; }
+            throw new InvalidOperationException("SMOKE TEST FAILED: " + message);
         }
 
         private static void Require(bool condition, string message)
