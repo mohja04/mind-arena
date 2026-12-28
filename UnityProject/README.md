@@ -4,7 +4,7 @@ This folder remains pinned to Unity 2022.3 LTS for now. This modernization branc
 
 ## First scene build
 1. Open with Unity 2022.3.62f1 or a compatible 2022.3 LTS patch.
-2. Let Package Manager resolve URP, TextMeshPro and UGUI.
+2. Let Package Manager resolve the built-in Audio module, URP, TextMeshPro and UGUI.
 3. In Unity choose **Syndicate Mafia → Build Speakeasy Scene**.
 4. Open `Assets/_SyndicateMafia/Scenes/Scene_SpeakeasyMain.unity` and press Play.
 5. The builder creates and activates a URP 14 pipeline asset, cinematic global volume profile, persistent materials, speakeasy shell, open entrance passage, two window apertures, circular oak table, dossier/whiskey/ashtray props, chandelier, lighting, first-person seated camera, and 16 seats with mobster mannequins, nameplates, mic lamps and selection rings.
