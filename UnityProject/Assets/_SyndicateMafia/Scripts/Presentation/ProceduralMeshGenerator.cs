@@ -135,5 +135,33 @@ namespace SyndicateMafia.Presentation
             mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
             return mesh;
         }
+
+        public static Mesh CreateWhiskeyTumbler()
+        {
+            return Lathe("Mesh_Crystal_Whiskey_Tumbler", new[] {
+                new Vector2(.040f,0f), new Vector2(.044f,.012f), new Vector2(.047f,.085f),
+                new Vector2(.043f,.095f), new Vector2(.039f,.018f), new Vector2(.001f,.018f)
+            }, 40, true, false);
+        }
+
+        public static Mesh CreateWhiskeyDecanter()
+        {
+            return Lathe("Mesh_Cut_Crystal_Decanter", new[] {
+                new Vector2(.060f,0f), new Vector2(.070f,.018f), new Vector2(.071f,.15f),
+                new Vector2(.052f,.19f), new Vector2(.024f,.22f), new Vector2(.022f,.28f),
+                new Vector2(.032f,.30f), new Vector2(.030f,.325f), new Vector2(.012f,.34f),
+                new Vector2(.001f,.34f)
+            }, 48, true, false);
+        }
+
+        public static Mesh CreateTablePedestal()
+        {
+            return Lathe("Mesh_Sculpted_Oak_Table_Pedestal", new[] {
+                new Vector2(.42f,0f), new Vector2(.48f,.08f), new Vector2(.31f,.20f),
+                new Vector2(.23f,.40f), new Vector2(.28f,.58f), new Vector2(.42f,.78f),
+                new Vector2(.58f,.94f), new Vector2(.72f,1.08f), new Vector2(.80f,1.18f)
+            }, 64, true, true);
+        }
+
     }
 }
