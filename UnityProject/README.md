@@ -93,3 +93,13 @@ Never commit Photon or Agora credentials, app certificates, access tokens, or pr
 
 ## Repair a missing/corrupt URP Shader Graph package
 If Unity reports a missing file under `Library/PackageCache` (for example a URP `.shadergraph` file), close Unity completely and run `Repair-Unity-Packages.bat` from this folder. The script removes only the generated `Library/PackageCache` folder and `Packages/packages-lock.json`, while preserving `Assets`, `ProjectSettings`, `Packages/manifest.json`, and all game source files. Reopen this project with Unity 2022.3.62f1 and allow Package Manager to resolve packages again. Do not run the script while Unity is open.
+
+
+## AAA Noir presentation pass (Master Prompt)
+- New menu entry: **Syndicate Mafia → Build AAA Noir Speakeasy Scene**. It runs the existing scene builder, then installs the avatar/nameplate and cinematic camera presentation components.
+- **Install Noir Presentation Controllers** can be run on an already-built scene without rebuilding its geometry.
+- `NoirVisualController` uses renderer property blocks for per-renderer accents and procedural breathing/head movement; it does not instantiate materials.
+- `NoirNameplateUI` billboards the existing procedural TextMesh nameplates, highlights the active speaker, and supports eliminated-state dimming.
+- `CinematicCameraDirector` provides smooth overview/night/seat focus shots with restrained Perlin handheld motion. `MafiaSceneDirector` now routes game phase changes to it when installed.
+- The existing builder still owns geometry, URP volume and lighting. This pass does not yet claim the full art direction brief is complete: articulated finger animation, cigar smoke/props per seat, TMP framed nameplate panels, volumetric lighting, audio foley/jazz layers and runtime speaking/accused/eliminated event wiring remain follow-up tasks.
+- Verification: source was committed to the modernization branch, but Unity 2022.3.62f1 compilation, scene rendering and Play Mode behavior must still be checked in the Editor. No zero-warning/zero-error claim is made until those tests pass.
