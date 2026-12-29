@@ -1,13 +1,11 @@
-#if UNITY_5_3_OR_NEWER
+#if PHOTON_FUSION
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using SyndicateMafia.Core;
 using SyndicateMafia.Networking;
 
-#if PHOTON_FUSION
 using Fusion;
-#endif
 
 namespace SyndicateMafia.Client
 {
@@ -103,7 +101,7 @@ namespace SyndicateMafia.Client
             for (int i = 0; i < MafiaRoomSettings.MaximumPlayers; i++)
             {
                 var slot = PanelObject("Dossier Slot " + (i + 1).ToString("00"), grid.transform, new Color(0.10f, 0.105f, 0.115f, 1f));
-                slotBackgrounds[i] = slot;
+                slotBackgrounds[i] = slot.GetComponent<Image>();
                 slotTexts[i] = AddText(slot.transform, "DOSSIER  " + (i + 1).ToString("00"), 16, Gold, FontStyle.Bold, TextAnchor.MiddleLeft,
                     new Vector2(0.07f, 0.46f), new Vector2(0.93f, 0.88f));
                 slotSubtexts[i] = AddText(slot.transform, "AVAILABLE / OPEN SEAT", 11, Muted, FontStyle.Normal, TextAnchor.MiddleLeft,
