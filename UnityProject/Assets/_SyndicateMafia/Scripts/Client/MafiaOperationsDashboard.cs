@@ -71,7 +71,7 @@ namespace SyndicateMafia.Client
         private void BuildDashboard()
         {
             var root = PanelObject("Dashboard Panel", canvas.transform, Ink);
-            Stretch(root.rectTransform, 0.045f, 0.055f, 0.955f, 0.945f);
+            Stretch(root.rectTransform, 0f, 0f, 1f, 1f);
 
             var header = PanelObject("Header", root.transform, Panel);
             Anchor(header.rectTransform, 0.02f, 0.82f, 0.98f, 0.98f);
