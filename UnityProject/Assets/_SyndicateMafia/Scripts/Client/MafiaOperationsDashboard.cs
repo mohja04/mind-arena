@@ -23,6 +23,14 @@ namespace SyndicateMafia.Client
         private static readonly Color Burgundy = new Color(0.31f, 0.075f, 0.11f, 1f);
 
         private Canvas canvas;
+        private GameObject homePanel;
+        private GameObject lobbyPanel;
+        private InputField roomInput;
+        private Slider capacitySlider;
+        private Text capacityText;
+        private Text homeStatus;
+        private Button createRoomButton;
+        private Button joinRoomButton;
         private Text countText;
         private Text phaseText;
         private Text hintText;
@@ -70,7 +78,10 @@ namespace SyndicateMafia.Client
 
         private void BuildDashboard()
         {
-            var root = PanelObject("Dashboard Panel", canvas.transform, Ink);
+            BuildHomePanel();
+
+            var root = PanelObject("Lobby Dashboard Panel", canvas.transform, Ink);
+            lobbyPanel = root;
             Stretch(root.rectTransform, 0f, 0f, 1f, 1f);
 
             var header = PanelObject("Header", root.transform, Panel);
@@ -138,6 +149,17 @@ namespace SyndicateMafia.Client
 
         private void RefreshDashboard()
         {
+            if (authority == null)
+            {
+                canvas.enabled = true;
+                homePanel.SetActive(true);
+                lobbyPanel.SetActive(false);
+                RefreshHome();
+                return;
+            }
+
+            homePanel.SetActive(false);
+            lobbyPanel.SetActive(true);
             int ready = 0;
             for (int i = 0; i < MafiaRoomSettings.MaximumPlayers; i++)
             {
@@ -166,7 +188,7 @@ namespace SyndicateMafia.Client
             int roomCapacity = runnerBootstrap != null ? runnerBootstrap.MaxPlayers : MafiaRoomSettings.MaximumPlayers;
             countText.text = "PLAYER NETWORK  •  " + roster.Count + " / " + roomCapacity +
                 "  •  READY " + ready + "  •  MINIMUM 7";
-            bool inLobby = authority != null && authority.CurrentPhase == MafiaGamePhase.Lobby;
+            bool inLobby = authority.CurrentPhase == MafiaGamePhase.Lobby;
             canvas.enabled = inLobby;
             phaseText.text = authority == null ? "NETWORK / WAITING FOR SESSION" :
                 "OPERATIONS / " + authority.CurrentPhase.ToString().ToUpperInvariant();
@@ -181,6 +203,97 @@ namespace SyndicateMafia.Client
                 roster.Count < MafiaRoomSettings.MinimumPlayers ? "Waiting for " + (MafiaRoomSettings.MinimumPlayers - roster.Count) + " more player(s). Minimum: 7." :
                 ready < roster.Count ? "Waiting for " + (roster.Count - ready) + " player(s) to confirm readiness." :
                 "All agents ready. Host may launch the operation.";
+        }
+
+        private void BuildHomePanel()
+        {
+            homePanel = PanelObject("Operations Home", canvas.transform, Ink);
+            Stretch(homePanel.GetComponent<RectTransform>(), 0f, 0f, 1f, 1f);
+
+            var header = PanelObject("Home Header", homePanel.transform, Panel);
+            Anchor(header.GetComponent<RectTransform>(), 0.06f, 0.79f, 0.94f, 0.96f);
+            AddText(header.transform, "THE SYNDICATE", 32, Gold, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.38f), new Vector2(0.96f, 0.94f));
+            AddText(header.transform, "PRIVATE NETWORK  /  OPERATIONS ACCESS", 13, Muted, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.42f));
+
+            var card = PanelObject("Room Access Card", homePanel.transform, Panel);
+            Anchor(card.GetComponent<RectTransform>(), 0.23f, 0.19f, 0.77f, 0.76f);
+            AddText(card.transform, "ESTABLISH A SECURE ROOM", 18, Ivory, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.84f), new Vector2(0.94f, 0.97f));
+            AddText(card.transform, "ROOM NAME / ACCESS CODE", 11, Muted, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Vector2(0.08f, 0.68f), new Vector2(0.92f, 0.79f));
+
+            var inputObject = PanelObject("Room Name Input", card.transform, new Color(0.035f, 0.04f, 0.05f, 1f));
+            Anchor(inputObject.GetComponent<RectTransform>(), 0.08f, 0.53f, 0.92f, 0.67f);
+            roomInput = inputObject.AddComponent<InputField>();
+            var inputText = AddText(inputObject.transform, "NOIR-1930", 17, Ivory, FontStyle.Normal, TextAnchor.MiddleLeft,
+                new Vector2(0.035f, 0.05f), new Vector2(0.965f, 0.95f));
+            var placeholder = AddText(inputObject.transform, "ENTER ROOM NAME", 15, Muted, FontStyle.Italic, TextAnchor.MiddleLeft,
+                new Vector2(0.035f, 0.05f), new Vector2(0.965f, 0.95f));
+            roomInput.textComponent = inputText;
+            roomInput.placeholder = placeholder;
+            roomInput.text = "NOIR-1930";
+            roomInput.characterLimit = 24;
+            roomInput.lineType = InputField.LineType.SingleLine;
+
+            AddText(card.transform, "ROOM CAPACITY", 11, Muted, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Vector2(0.08f, 0.39f), new Vector2(0.52f, 0.50f));
+            capacityText = AddText(card.transform, "16 PLAYERS", 13, Gold, FontStyle.Bold, TextAnchor.MiddleRight,
+                new Vector2(0.52f, 0.39f), new Vector2(0.92f, 0.50f));
+            var sliderObject = new GameObject("Capacity Slider", typeof(RectTransform), typeof(Slider));
+            sliderObject.transform.SetParent(card.transform, false);
+            Anchor(sliderObject.GetComponent<RectTransform>(), 0.08f, 0.29f, 0.92f, 0.38f);
+            var track = PanelObject("Slider Track", sliderObject.transform, new Color(0.20f, 0.20f, 0.21f, 1f));
+            Anchor(track.GetComponent<RectTransform>(), 0f, 0.40f, 1f, 0.60f);
+            var handle = PanelObject("Slider Handle", sliderObject.transform, Gold);
+            var handleRect = handle.GetComponent<RectTransform>();
+            handleRect.anchorMin = new Vector2(0f, 0f);
+            handleRect.anchorMax = new Vector2(0f, 1f);
+            handleRect.sizeDelta = new Vector2(18f, 0f);
+            var slider = sliderObject.GetComponent<Slider>();
+            slider.minValue = MafiaRoomSettings.MinimumPlayers;
+            slider.maxValue = MafiaRoomSettings.MaximumPlayers;
+            slider.wholeNumbers = true;
+            slider.value = MafiaRoomSettings.MaximumPlayers;
+            slider.targetGraphic = handle.GetComponent<Image>();
+            slider.handleRect = handleRect;
+            slider.onValueChanged.AddListener(value => capacityText.text = Mathf.RoundToInt(value) + " PLAYERS");
+            capacitySlider = slider;
+
+            createRoomButton = CreateButton(card.transform, "CREATE ROOM", new Vector2(0.08f, 0.10f), new Vector2(0.49f, 0.24f), Burgundy);
+            joinRoomButton = CreateButton(card.transform, "JOIN ROOM", new Vector2(0.51f, 0.10f), new Vector2(0.92f, 0.24f), Gold);
+            createRoomButton.onClick.AddListener(CreateRoom);
+            joinRoomButton.onClick.AddListener(JoinRoom);
+            homeStatus = AddText(homePanel.transform, "WAITING FOR NETWORK INITIALIZATION", 12, Muted, FontStyle.Normal, TextAnchor.MiddleCenter,
+                new Vector2(0.08f, 0.07f), new Vector2(0.92f, 0.14f));
+            homePanel.SetActive(false);
+        }
+
+        private void RefreshHome()
+        {
+            bool available = runnerBootstrap != null && !runnerBootstrap.IsConnected && !runnerBootstrap.IsConnecting;
+            createRoomButton.interactable = available;
+            joinRoomButton.interactable = available;
+            roomInput.interactable = available;
+            capacitySlider.interactable = available;
+            if (runnerBootstrap == null) homeStatus.text = "NETWORK BOOTSTRAP NOT FOUND IN THIS SCENE";
+            else if (runnerBootstrap.IsConnected) homeStatus.text = "CONNECTED  /  WAITING FOR ROOM AUTHORITY";
+            else homeStatus.text = runnerBootstrap.ConnectionStatus;
+        }
+
+        private void CreateRoom()
+        {
+            if (runnerBootstrap == null) return;
+            runnerBootstrap.ConfigureRoom(roomInput.text, Mathf.RoundToInt(capacitySlider.value));
+            runnerBootstrap.StartHost();
+        }
+
+        private void JoinRoom()
+        {
+            if (runnerBootstrap == null) return;
+            runnerBootstrap.ConfigureRoom(roomInput.text, Mathf.RoundToInt(capacitySlider.value));
+            runnerBootstrap.JoinRoom();
         }
 
         private void ToggleReady()
