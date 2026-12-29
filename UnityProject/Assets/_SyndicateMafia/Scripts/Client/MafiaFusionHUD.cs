@@ -223,6 +223,11 @@ namespace SyndicateMafia.Client
 
         private void OnGUI()
         {
+            // During Lobby the new UGUI dashboard replaces this legacy IMGUI panel.
+            if (FindObjectOfType<MafiaOperationsDashboard>() != null &&
+                (authority == null || authority.CurrentPhase == MafiaGamePhase.Lobby))
+                return;
+
             EnsureStyles();
             float width = Mathf.Min(430f, Screen.width - 36f);
             float x = 18f;
