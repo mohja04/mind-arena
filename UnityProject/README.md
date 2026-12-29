@@ -129,3 +129,5 @@ The latest branch also includes a second refinement pass:
 The gameplay changes improve privacy and consistency, but the Fusion host remains a host-authoritative playtest foundation—not a hardened dedicated server. Agora voice enforcement, authentication, reconnect/host migration, and actual multi-client tests are still outstanding.
 
 **Validation:** source changes are committed and basic text-structure checks can be performed, but the current branch has not been compiled or played inside Unity 2022.3.62f1 in this environment. Run the Unity Editor menus and inspect Console/Play Mode before treating this build as tested.
+
+The latest realism pass now also builds a full back-bar vignette: mahogany counter, brass rails, smoked mirror, three bottle shelves with fifteen shaped bottles and labels, upholstered stools, heavy velvet window drapes, and a rear-wall speakeasy sign. These are generated as reusable named scene objects when the Master Prompt menu is run.
