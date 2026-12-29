@@ -166,7 +166,7 @@ namespace SyndicateMafia.Client
             int roomCapacity = runnerBootstrap != null ? runnerBootstrap.MaxPlayers : MafiaRoomSettings.MaximumPlayers;
             countText.text = "PLAYER NETWORK  •  " + roster.Count + " / " + roomCapacity +
                 "  •  READY " + ready + "  •  MINIMUM 7";
-            bool inLobby = authority == null || authority.CurrentPhase == MafiaGamePhase.Lobby;
+            bool inLobby = authority != null && authority.CurrentPhase == MafiaGamePhase.Lobby;
             canvas.enabled = inLobby;
             phaseText.text = authority == null ? "NETWORK / WAITING FOR SESSION" :
                 "OPERATIONS / " + authority.CurrentPhase.ToString().ToUpperInvariant();
