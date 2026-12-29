@@ -320,18 +320,6 @@ namespace SyndicateMafia.Editor
                 ring.SetActive(false);
                 marker.Configure(i + 1, i, names[i], ring, fedora, hood, mic.GetComponent<Renderer>());
 
-                if (i == 0)
-                {
-                    // The local first-person camera occupies this seat; hide its mannequin but keep its seat anchor.
-                    hit.enabled = false;
-                    body.SetActive(false); head.SetActive(false);
-                    fedora.SetActive(false);
-                    hood.SetActive(false);
-                    mic.SetActive(false);
-                    nameObject.SetActive(false);
-                    avatarRoot.transform.Find("Left_Eye").gameObject.SetActive(false);
-                    avatarRoot.transform.Find("Right_Eye").gameObject.SetActive(false);
-                }
             }
         }
 
