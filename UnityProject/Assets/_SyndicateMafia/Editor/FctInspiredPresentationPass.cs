@@ -68,13 +68,6 @@ namespace SyndicateMafia.Editor
                 FctInspiredIdleMotion motion = avatar.GetComponent<FctInspiredIdleMotion>();
                 if (motion == null) Undo.AddComponent<FctInspiredIdleMotion>(avatar.gameObject);
 
-                // Slightly more readable, stylized silhouette without replacing the current character rig.
-                Transform head = avatar.Find("Mobster_Head");
-                if (head != null)
-                {
-                    Undo.RecordObject(head, "Refine character proportions");
-                    head.localScale = Vector3.Scale(head.localScale, new Vector3(1.035f, 1.045f, 1.02f));
-                }
             }
         }
 
