@@ -14,6 +14,7 @@ namespace SyndicateMafia.Networking
         [Networked] public TickTimer PhaseTimer { get; set; }
         [Networked] public int ActiveSpeakerPlayerId { get; set; }
         [Networked] public NetworkBool NightResolved { get; set; }
+        [Networked] public NetworkBool VotingClosed { get; set; }
         [Networked] public int GameWinnerValue { get; set; } // 0 none, 1 Syndicate, 2 Town
         [Networked] public int VoteTally0 { get; set; }
         [Networked] public int VoteTally1 { get; set; }
@@ -69,6 +70,7 @@ namespace SyndicateMafia.Networking
             CurrentPhaseValue = (int)MafiaGamePhase.Lobby;
             ActiveSpeakerPlayerId = -1;
             NightResolved = false;
+            VotingClosed = false;
             GameWinnerValue = 0;
         }
 
@@ -113,9 +115,12 @@ namespace SyndicateMafia.Networking
             }
             if (CurrentPhase == MafiaGamePhase.Voting && voteRules != null)
             {
-                PublishVoteTallies();
                 if (voteRules.AllAlivePlayersVoted())
+                {
+                    VotingClosed = true;
+                    PublishVoteTallies();
                     PhaseTimer = TickTimer.CreateFromSeconds(Runner, 1.5f);
+                }
             }
             if (CurrentPhase != MafiaGamePhase.Lobby && alivePlayers.Count > 0) CheckWin();
             else if (alivePlayers.Count == 0) FinishGame();
@@ -246,6 +251,7 @@ namespace SyndicateMafia.Networking
                 return false;
             ActiveSpeakerPlayerId = -1;
             voteRules.BeginVoting(settings.AllowSkipVote);
+            VotingClosed = false;
             ClearVoteTallies();
             CurrentPhaseValue = (int)MafiaGamePhase.Voting;
             PhaseTimer = TickTimer.CreateFromSeconds(Runner, settings.VotingSeconds);
@@ -257,10 +263,14 @@ namespace SyndicateMafia.Networking
         {
             if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Voting ||
                 !playerIds.TryGetValue(info.Source, out int voterId)) return;
-            if (!voteRules.TryCastVote(voterId, targetPlayerId, out _)) return;
-            PublishVoteTallies();
+            if (VotingClosed || !voteRules.TryCastVote(voterId, targetPlayerId, out _)) return;
+            // Ballots stay secret while voting is open. Publish only the final aggregate.
             if (voteRules.AllAlivePlayersVoted())
+            {
+                VotingClosed = true;
+                PublishVoteTallies();
                 PhaseTimer = TickTimer.CreateFromSeconds(Runner, 1.5f);
+            }
         }
 
         private void PublishVoteTallies()
@@ -284,6 +294,8 @@ namespace SyndicateMafia.Networking
 
         private void ResolveVoting()
         {
+            VotingClosed = true;
+            PublishVoteTallies();
             int eliminated = voteRules.Resolve();
             if (eliminated > 0) EliminatePlayer(eliminated);
             if (CheckWin()) return;
