@@ -11,6 +11,7 @@ namespace SyndicateMafia.Networking
         [Networked] public int PublicPlayerId { get; set; }
         [Networked] public int PublicSeatIndex { get; set; }
         [Networked] public NetworkBool IsAlive { get; set; }
+        [Networked] public NetworkBool IsReady { get; set; }
 
         public bool HasPrivateRole { get; private set; }
         public MafiaRole PrivateRole { get; private set; }
@@ -21,6 +22,7 @@ namespace SyndicateMafia.Networking
             PublicPlayerId = playerId;
             PublicSeatIndex = seatIndex;
             IsAlive = true;
+            IsReady = false;
         }
 
         public void ServerSendPrivateRole(MafiaRole role)
