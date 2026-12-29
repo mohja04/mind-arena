@@ -22,7 +22,7 @@ namespace SyndicateMafia.Editor
 
         private static void TestRoleDeck()
         {
-            for (int playerCount = 6; playerCount <= 16; playerCount++)
+            for (int playerCount = MafiaRoomSettings.MinimumPlayers; playerCount <= MafiaRoomSettings.MaximumPlayers; playerCount++)
             {
                 var deck = MafiaRoleDeckRules.CreateDeck(playerCount, 1930 + playerCount);
                 var productionDeck = MafiaRoleDeckRules.CreateDeck(playerCount);
@@ -42,6 +42,7 @@ namespace SyndicateMafia.Editor
                 Require(Count(deck, MafiaRole.Citizen) == playerCount - expectedMafia - 3, "Citizen count mismatch.");
             }
 
+            RequireThrows<ArgumentOutOfRangeException>(() => MafiaRoleDeckRules.CreateDeck(6), "A six-player deck must be rejected.");
             RequireThrows<ArgumentOutOfRangeException>(() => MafiaRoleDeckRules.CreateDeck(5), "A five-player deck must be rejected.");
             RequireThrows<ArgumentOutOfRangeException>(() => MafiaRoleDeckRules.CreateDeck(17), "A seventeen-player deck must be rejected.");
         }
@@ -161,6 +162,13 @@ namespace SyndicateMafia.Editor
         {
             var settings = new MafiaRoomSettings { MaxPlayers = 16, IndividualTurnSeconds = 60 };
             Require(settings.IsValid(out _), "Valid 60-second room settings were rejected.");
+            settings.MaxPlayers = 7;
+            Require(settings.IsValid(out _), "Seven-player rooms must be valid.");
+            settings.MaxPlayers = 6;
+            Require(!settings.IsValid(out _), "Six-player rooms must be rejected.");
+            settings.MaxPlayers = 17;
+            Require(!settings.IsValid(out _), "Seventeen-player rooms must be rejected.");
+            settings.MaxPlayers = 16;
             settings.IndividualTurnSeconds = 59;
             Require(!settings.IsValid(out _), "Speaking duration must remain exactly 60 seconds.");
         }
