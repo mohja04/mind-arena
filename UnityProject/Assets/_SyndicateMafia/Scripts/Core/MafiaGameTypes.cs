@@ -29,6 +29,19 @@ namespace SyndicateMafia.Core
             error = null;
             return true;
         }
+
+        public bool CanStartMatch(int connectedPlayers, int readyPlayers, out string error)
+        {
+            if (!IsValid(out error)) return false;
+            if (connectedPlayers < MinimumPlayers)
+            { error = "At least 7 players are required to start."; return false; }
+            if (connectedPlayers > MaxPlayers || connectedPlayers > MaximumPlayers)
+            { error = "The room is above its configured capacity."; return false; }
+            if (readyPlayers != connectedPlayers)
+            { error = "Every connected player must be ready."; return false; }
+            error = null;
+            return true;
+        }
     }
 
     public readonly struct MafiaNightAction
