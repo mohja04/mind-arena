@@ -231,6 +231,7 @@ namespace SyndicateMafia.Client
                 new Vector2(0.035f, 0.05f), new Vector2(0.965f, 0.95f));
             var placeholder = AddText(inputObject.transform, "ENTER ROOM NAME", 15, Muted, FontStyle.Italic, TextAnchor.MiddleLeft,
                 new Vector2(0.035f, 0.05f), new Vector2(0.965f, 0.95f));
+            roomInput.targetGraphic = inputObject.GetComponent<Image>();
             roomInput.textComponent = inputText;
             roomInput.placeholder = placeholder;
             roomInput.text = "NOIR-1930";
