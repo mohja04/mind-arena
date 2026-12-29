@@ -83,6 +83,7 @@ namespace SyndicateMafia.Editor
             EnsureSphere(avatar, "Left_Cuff", new Vector3(-.42f,1.02f,.39f), new Vector3(.15f,.09f,.15f), shirt);
             EnsureSphere(avatar, "Right_Cuff", new Vector3(.42f,1.02f,.39f), new Vector3(.15f,.09f,.15f), shirt);
             EnsureSphere(avatar, "Sculpted_Nose", new Vector3(0,2.22f,.405f), new Vector3(.075f,.11f,.09f), skin);
+            ApplyCharacterIdentity(avatar, seat);
 
             Transform plate = avatar.Find("Player_Nameplate");
             if (plate != null)
@@ -98,6 +99,117 @@ namespace SyndicateMafia.Editor
             }
             if (avatar.GetComponent<NoirVisualController>() == null)
                 Undo.AddComponent<NoirVisualController>(avatar.gameObject);
+        }
+
+        private static void ApplyCharacterIdentity(Transform avatar, MafiaSeatAvatar seat)
+        {
+            int index = Mathf.Clamp(seat.SeatIndex,0,15);
+            Color[] suitPalette = {
+                new Color(.78f,.80f,.82f), new Color(.58f,.62f,.68f), new Color(.34f,.39f,.47f),
+                new Color(.68f,.60f,.49f), new Color(.43f,.18f,.20f), new Color(.18f,.28f,.27f),
+                new Color(.72f,.69f,.61f), new Color(.27f,.30f,.36f)
+            };
+            Color[] tiePalette = {
+                new Color(.42f,.035f,.055f), new Color(.07f,.12f,.17f), new Color(.42f,.27f,.10f),
+                new Color(.15f,.20f,.16f), new Color(.29f,.07f,.12f), new Color(.16f,.13f,.22f),
+                new Color(.52f,.36f,.18f), new Color(.10f,.10f,.11f)
+            };
+            Color[] skinPalette = {
+                new Color(.68f,.48f,.36f), new Color(.53f,.34f,.25f),
+                new Color(.77f,.59f,.46f), new Color(.39f,.25f,.19f)
+            };
+            Material baseSuit = FindMaterial("Midnight_suit");
+            Material suit = CreateTintedVariant("Suit_Seat_" + index.ToString("00"),baseSuit,suitPalette[index % suitPalette.Length]);
+            Material skin = CreateTintedVariant("Skin_Seat_" + index.ToString("00"),FindMaterial("Warm_porcelain"),skinPalette[index % skinPalette.Length]);
+            Material tie = CreateTintedVariant("Tie_Seat_" + index.ToString("00"),MakeMaterial("Burgundy_Silk_Tie",new Color(.25f,.025f,.045f),.25f),tiePalette[index % tiePalette.Length]);
+            Material hair = MakeMaterial("Noir_Hair",new Color(.018f,.014f,.013f),.05f);
+            Material brass = FindMaterial("Antique_brass");
+            Material shirt = FindMaterial("Ivory_Dress_Shirt");
+
+            Transform body = avatar.Find("Mobster_Body");
+            if (body != null && body.GetComponent<Renderer>() != null)
+                body.GetComponent<Renderer>().sharedMaterial = suit;
+            Transform head = avatar.Find("Mobster_Head");
+            if (head != null && head.GetComponent<Renderer>() != null)
+                head.GetComponent<Renderer>().sharedMaterial = skin;
+            Transform fedora = avatar.Find("Fedora");
+            if (fedora != null)
+            {
+                Transform crown = fedora.Find("Fedora_Crown");
+                Transform brim = fedora.Find("Fedora_Brim");
+                if (crown != null && crown.GetComponent<Renderer>() != null) crown.GetComponent<Renderer>().sharedMaterial = hair;
+                if (brim != null && brim.GetComponent<Renderer>() != null) brim.GetComponent<Renderer>().sharedMaterial = hair;
+                Transform band = fedora.Find("Fedora_Band");
+                if (band != null && band.GetComponent<Renderer>() != null)
+                    band.GetComponent<Renderer>().sharedMaterial = (index % 3 == 0) ? brass : tie;
+            }
+
+            string[] sleeves = { "Left_Sleeve", "Right_Sleeve" };
+            for (int i=0;i<sleeves.Length;i++) {
+                Transform sleeve=avatar.Find(sleeves[i]);
+                if(sleeve!=null && sleeve.GetComponent<Renderer>()!=null) sleeve.GetComponent<Renderer>().sharedMaterial=suit;
+            }
+            string[] lapels = { "Tailored_Lapel_Left", "Tailored_Lapel_Right" };
+            for (int i=0;i<lapels.Length;i++) {
+                Transform lapel=avatar.Find(lapels[i]);
+                if(lapel!=null && lapel.GetComponent<Renderer>()!=null) lapel.GetComponent<Renderer>().sharedMaterial=suit;
+            }
+            string[] tieParts = { "Silk_Tie_Knot", "Silk_Tie_Body" };
+            for (int i=0;i<tieParts.Length;i++) {
+                Transform part=avatar.Find(tieParts[i]);
+                if(part!=null && part.GetComponent<Renderer>()!=null) part.GetComponent<Renderer>().sharedMaterial=tie;
+            }
+            string[] skinParts = { "Sculpted_Nose", "Left_Ear", "Right_Ear" };
+            for (int i=0;i<skinParts.Length;i++) {
+                Transform part=avatar.Find(skinParts[i]);
+                if(part!=null && part.GetComponent<Renderer>()!=null) part.GetComponent<Renderer>().sharedMaterial=skin;
+            }
+
+            EnsureSphere(avatar,"Left_Ear",new Vector3(-.245f,2.24f,.145f),new Vector3(.09f,.16f,.12f),skin);
+            EnsureSphere(avatar,"Right_Ear",new Vector3(.245f,2.24f,.145f),new Vector3(.09f,.16f,.12f),skin);
+            EnsureCube(avatar,"Left_Eyebrow",new Vector3(-.105f,2.385f,.365f),new Vector3(.14f,.026f,.035f),hair).transform.localRotation=Quaternion.Euler(0,0,7f);
+            EnsureCube(avatar,"Right_Eyebrow",new Vector3(.105f,2.385f,.365f),new Vector3(.14f,.026f,.035f),hair).transform.localRotation=Quaternion.Euler(0,0,-7f);
+            EnsureCube(avatar,"Mouth_Line",new Vector3(0,2.105f,.385f),new Vector3(.105f,.014f,.018f),hair);
+
+            for(int b=0;b<4;b++)
+                EnsureSphere(avatar,"Shirt_Button_"+b,new Vector3(0,1.78f-b*.085f,.414f),new Vector3(.025f,.025f,.018f),brass);
+            EnsureCube(avatar,"Silk_Pocket_Square",new Vector3(-.255f,1.82f,.385f),new Vector3(.12f,.075f,.035f),tie);
+            EnsureCube(avatar,"Vest_Front",new Vector3(0,1.49f,.375f),new Vector3(.34f,.48f,.035f),tie);
+
+            // Character silhouettes and accessories vary by seat so the table is not sixteen copies.
+            if(index % 4 == 1 || index % 4 == 3)
+            {
+                EnsureSphere(avatar,"Moustache_Left",new Vector3(-.055f,2.16f,.405f),new Vector3(.09f,.035f,.04f),hair);
+                EnsureSphere(avatar,"Moustache_Right",new Vector3(.055f,2.16f,.405f),new Vector3(.09f,.035f,.04f),hair);
+            }
+            if(index % 5 == 2)
+            {
+                EnsureCube(avatar,"Spectacle_Left",new Vector3(-.105f,2.285f,.408f),new Vector3(.16f,.105f,.025f),brass);
+                EnsureCube(avatar,"Spectacle_Right",new Vector3(.105f,2.285f,.408f),new Vector3(.16f,.105f,.025f),brass);
+                EnsureCube(avatar,"Spectacle_Bridge",new Vector3(0,2.29f,.418f),new Vector3(.055f,.018f,.018f),brass);
+            }
+            if(index % 4 == 0)
+            {
+                GameObject cigar=EnsureCylinder(avatar,"Cigar_Prop",new Vector3(.48f,1.06f,.35f),new Vector3(.035f,.24f,.035f),MakeMaterial("Cigar_Wrapper",new Color(.22f,.09f,.035f),.05f));
+                cigar.transform.localRotation=Quaternion.Euler(0,0,90f);
+                EnsureSphere(avatar,"Cigar_Ember",new Vector3(.72f,1.06f,.35f),new Vector3(.035f,.035f,.035f),MakeMaterial("Cigar_Ember_Glow",new Color(1f,.19f,.025f),.05f));
+            }
+        }
+
+        private static Material CreateTintedVariant(string name, Material source, Color tint)
+        {
+            if(source==null) return null;
+            string path="Assets/_SyndicateMafia/Materials/Generated/"+name+".mat";
+            Material material=AssetDatabase.LoadAssetAtPath<Material>(path);
+            if(material==null) {
+                material=new Material(source) { name=name };
+                AssetDatabase.CreateAsset(material,path);
+            }
+            material.color=tint;
+            if(material.HasProperty("_BaseColor")) material.SetColor("_BaseColor",tint);
+            if(material.HasProperty("_Color")) material.SetColor("_Color",tint);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static void ApplyRoomMaterials(Material felt)
