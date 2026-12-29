@@ -41,6 +41,8 @@ namespace SyndicateMafia.Client
                 localPlayer.MafiaTeamSelectionReceived -= OnMafiaTeamSelection;
                 localPlayer.SyndicateTeammateReceived -= OnSyndicateTeammate;
             }
+            localPlayer = null;
+            syndicatePlayerIds.Clear();
         }
 
         private void Update()
