@@ -35,6 +35,15 @@ namespace SyndicateMafia.Client
 
         public bool IsConnected => runner != null && runner.IsRunning;
         public int MaxPlayers => maxPlayers;
+        public bool IsConnecting => connecting;
+        public string ConnectionStatus => connecting ? "CONNECTING..." : connectionStatus;
+
+        public void ConfigureRoom(string requestedName, int requestedCapacity)
+        {
+            if (connecting || IsConnected) return;
+            roomName = string.IsNullOrWhiteSpace(requestedName) ? "NOIR-1930" : requestedName.Trim();
+            maxPlayers = Mathf.Clamp(requestedCapacity, MafiaRoomSettings.MinimumPlayers, MafiaRoomSettings.MaximumPlayers);
+        }
 
         public async void StartHost()
         {
@@ -192,6 +201,9 @@ namespace SyndicateMafia.Client
 
         private void OnGUI()
         {
+            // The Operations Dashboard owns both the Home and connected Lobby screens.
+            if (FindObjectOfType<MafiaOperationsDashboard>() != null) return;
+
             if (IsConnected)
             {
                 // The installed Operations Dashboard owns the connected lobby presentation.
