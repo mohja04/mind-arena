@@ -95,7 +95,7 @@ namespace SyndicateMafia.Client
             layout.spacing = new Vector2(12f, 10f);
             layout.padding = new RectOffset(2, 2, 2, 2);
             layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.cellSize = new Vector2(250f, 116f);
+            layout.cellSize = new Vector2(330f, 112f);
 
             for (int i = 0; i < MafiaRoomSettings.MaximumPlayers; i++)
             {
