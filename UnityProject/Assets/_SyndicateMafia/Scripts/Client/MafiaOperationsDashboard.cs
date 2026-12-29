@@ -5,7 +5,6 @@ using UnityEngine.UI;
 using SyndicateMafia.Core;
 using SyndicateMafia.Networking;
 
-using Fusion;
 
 namespace SyndicateMafia.Client
 {
@@ -22,7 +21,6 @@ namespace SyndicateMafia.Client
         private static readonly Color Ivory = new Color(0.91f, 0.89f, 0.83f, 1f);
         private static readonly Color Muted = new Color(0.58f, 0.60f, 0.63f, 1f);
         private static readonly Color Burgundy = new Color(0.31f, 0.075f, 0.11f, 1f);
-        private static readonly Color ReadyColor = new Color(0.22f, 0.39f, 0.30f, 1f);
 
         private Canvas canvas;
         private Text countText;
@@ -37,6 +35,7 @@ namespace SyndicateMafia.Client
         private readonly Text[] slotSubtexts = new Text[MafiaRoomSettings.MaximumPlayers];
         private readonly List<MafiaPlayerNetworkObject> roster = new List<MafiaPlayerNetworkObject>();
         private MafiaFusionAuthority authority;
+        private MafiaFusionRunnerBootstrap runnerBootstrap;
         private MafiaPlayerNetworkObject localPlayer;
         private float nextRefresh;
 
@@ -123,6 +122,7 @@ namespace SyndicateMafia.Client
         private void RefreshNetworkReferences()
         {
             authority = FindObjectOfType<MafiaFusionAuthority>();
+            runnerBootstrap = FindObjectOfType<MafiaFusionRunnerBootstrap>();
             roster.Clear();
             localPlayer = null;
 #if PHOTON_FUSION
@@ -163,10 +163,11 @@ namespace SyndicateMafia.Client
                 }
             }
 
-            countText.text = "PLAYER NETWORK  •  " + roster.Count + " / " +
-                (authority != null ? MafiaRoomSettings.MaximumPlayers : MafiaRoomSettings.MaximumPlayers) +
+            int roomCapacity = runnerBootstrap != null ? runnerBootstrap.MaxPlayers : MafiaRoomSettings.MaximumPlayers;
+            countText.text = "PLAYER NETWORK  •  " + roster.Count + " / " + roomCapacity +
                 "  •  READY " + ready + "  •  MINIMUM 7";
             bool inLobby = authority == null || authority.CurrentPhase == MafiaGamePhase.Lobby;
+            canvas.enabled = inLobby;
             phaseText.text = authority == null ? "NETWORK / WAITING FOR SESSION" :
                 "OPERATIONS / " + authority.CurrentPhase.ToString().ToUpperInvariant();
             bool isHost = authority != null && authority.Object != null && authority.Object.HasStateAuthority;
