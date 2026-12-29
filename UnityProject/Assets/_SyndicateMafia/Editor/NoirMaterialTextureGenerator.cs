@@ -37,11 +37,24 @@ namespace SyndicateMafia.Editor
                         float puff = Mathf.Clamp01(Mathf.Sqrt(gx*gx + gy*gy) * 2.4f);
                         c = Color.Lerp(new Color(.075f,.008f,.016f), new Color(.34f,.055f,.07f), puff);
                         c *= .86f + n * .18f;
-                    } else {
+                    } else if (kind == 4) {
                         float cx = Mathf.Repeat(u * 4f, 1f) - .5f, cy = Mathf.Repeat(v * 4f, 1f) - .5f;
                         float r = Mathf.Sqrt(cx*cx + cy*cy);
                         float motif = Mathf.Clamp01(1f - Mathf.Abs(r - .23f) * 16f);
                         c = Color.Lerp(new Color(.12f,.09f,.055f), new Color(.55f,.42f,.24f), Mathf.Max(motif, n * .22f));
+                    } else {
+                        float uu = Mathf.Repeat(u * 6f,1f) - .5f;
+                        float vv = Mathf.Repeat(v * 6f,1f) - .5f;
+                        float diamond = Mathf.Abs(uu) + Mathf.Abs(vv);
+                        float medallion = Mathf.Clamp01(1f - Mathf.Abs(diamond - .24f) * 18f);
+                        float inner = Mathf.Clamp01(1f - Mathf.Abs(diamond - .11f) * 24f);
+                        float border = Mathf.Min(Mathf.Repeat(u*6f,1f),1f-Mathf.Repeat(u*6f,1f),
+                                                 Mathf.Repeat(v*6f,1f),1f-Mathf.Repeat(v*6f,1f));
+                        float edge = Mathf.Clamp01(1f - Mathf.Abs(border - .075f) * 36f);
+                        c = new Color(.075f,.012f,.025f);
+                        c = Color.Lerp(c,new Color(.20f,.055f,.065f),Mathf.Clamp01(n*.18f));
+                        c = Color.Lerp(c,new Color(.52f,.34f,.15f),Mathf.Max(medallion,edge*.7f));
+                        c = Color.Lerp(c,new Color(.72f,.59f,.34f),inner*.85f);
                     }
                     pixels[y * Size + x] = c;
                 }
