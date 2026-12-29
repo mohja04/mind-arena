@@ -135,7 +135,7 @@ namespace SyndicateMafia.Networking
         public bool ServerStartMatch()
         {
             if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Lobby ||
-                settings == null || !settings.IsValid(out _) || alivePlayers.Count < 6 ||
+                settings == null || !settings.IsValid(out _) || alivePlayers.Count < MafiaRoomSettings.MinimumPlayers ||
                 alivePlayers.Count > settings.MaxPlayers) return false;
             AssignServerRoleDeck();
             GameWinnerValue = 0;
