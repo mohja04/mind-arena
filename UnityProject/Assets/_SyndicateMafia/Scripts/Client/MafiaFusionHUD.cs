@@ -65,36 +65,52 @@ namespace SyndicateMafia.Client
 
         private void RefreshObjects()
         {
-            if (localPlayer != null)
-            {
-                localPlayer.InvestigationResultReceived -= OnInvestigationResult;
-                localPlayer.MafiaTeamSelectionReceived -= OnMafiaTeamSelection;
-                localPlayer.SyndicateTeammateReceived -= OnSyndicateTeammate;
-            }
-            syndicatePlayerIds.Clear();
+            MafiaPlayerNetworkObject previousLocalPlayer = localPlayer;
             authority = FindObjectOfType<MafiaFusionAuthority>();
             runnerBootstrap = FindObjectOfType<MafiaFusionRunnerBootstrap>();
             sceneDirector = FindObjectOfType<MafiaSceneDirector>();
             networkPlayers = FindObjectsOfType<MafiaPlayerNetworkObject>();
             seatViews = FindObjectsOfType<MafiaSeatAvatar>();
-            localPlayer = null;
+
+            MafiaPlayerNetworkObject discoveredLocalPlayer = null;
             foreach (var player in networkPlayers)
             {
                 if (player != null && player.HasInputAuthority)
                 {
-                    localPlayer = player;
+                    discoveredLocalPlayer = player;
                     break;
                 }
             }
-            if (localPlayer != null)
+
+            // Do not clear private teammate identities on the periodic roster refresh.
+            // The server sends those owner-only RPCs once when roles are assigned.
+            if (discoveredLocalPlayer != previousLocalPlayer)
             {
-                localPlayer.InvestigationResultReceived += OnInvestigationResult;
-                localPlayer.MafiaTeamSelectionReceived += OnMafiaTeamSelection;
-                localPlayer.SyndicateTeammateReceived += OnSyndicateTeammate;
-                if (localPlayer.HasPrivateRole &&
-                    (localPlayer.PrivateRole == MafiaRole.Mafia || localPlayer.PrivateRole == MafiaRole.Godfather))
-                    syndicatePlayerIds.Add(localPlayer.PublicPlayerId);
+                if (previousLocalPlayer != null)
+                {
+                    previousLocalPlayer.InvestigationResultReceived -= OnInvestigationResult;
+                    previousLocalPlayer.MafiaTeamSelectionReceived -= OnMafiaTeamSelection;
+                    previousLocalPlayer.SyndicateTeammateReceived -= OnSyndicateTeammate;
+                }
+
+                syndicatePlayerIds.Clear();
+                localPlayer = discoveredLocalPlayer;
+                if (localPlayer != null)
+                {
+                    localPlayer.InvestigationResultReceived += OnInvestigationResult;
+                    localPlayer.MafiaTeamSelectionReceived += OnMafiaTeamSelection;
+                    localPlayer.SyndicateTeammateReceived += OnSyndicateTeammate;
+                }
             }
+            else
+            {
+                localPlayer = discoveredLocalPlayer;
+            }
+
+            if (localPlayer != null && localPlayer.HasPrivateRole &&
+                (localPlayer.PrivateRole == MafiaRole.Mafia || localPlayer.PrivateRole == MafiaRole.Godfather))
+                syndicatePlayerIds.Add(localPlayer.PublicPlayerId);
+
             nextRosterRefresh = Time.time + 1f;
         }
 
