@@ -110,7 +110,7 @@ namespace SyndicateMafia.Client
         {
             GUI.Box(new Rect(w * 0.5f - 155, 22, 310, 92), GUIContent.none, panelStyle);
             GUI.Label(new Rect(w * 0.5f - 130, 34, 260, 24), PhaseName(), titleStyle);
-            string time = phase == PreviewPhase.Lobby || phase == PreviewPhase.GameOver ? "--:--" : TimeSpan.FromSeconds(Mathf.Max(0, remaining)).ToString(@"mm:ss");
+            string time = phase == PreviewPhase.Lobby || phase == PreviewPhase.GameOver ? "--:--" : TimeSpan.FromSeconds(Mathf.Max(0, remaining)).ToString(@"mm\:ss");
             GUI.Label(new Rect(w * 0.5f - 95, 65, 190, 38), time, new GUIStyle(titleStyle) { alignment = TextAnchor.MiddleCenter, fontSize = 27 });
         }
 
