@@ -169,6 +169,11 @@ namespace SyndicateMafia.Editor
             settings.MaxPlayers = 17;
             Require(!settings.IsValid(out _), "Seventeen-player rooms must be rejected.");
             settings.MaxPlayers = 16;
+            Require(!settings.CanStartMatch(6, 6, out _), "A match must not start with fewer than seven players.");
+            Require(!settings.CanStartMatch(7, 6, out _), "A match must not start while a player is not ready.");
+            Require(settings.CanStartMatch(7, 7, out _), "Seven ready players should be able to start.");
+            Require(settings.CanStartMatch(16, 16, out _), "Sixteen ready players should be able to start.");
+            Require(!settings.CanStartMatch(17, 17, out _), "A match must not exceed room capacity.");
             settings.IndividualTurnSeconds = 59;
             Require(!settings.IsValid(out _), "Speaking duration must remain exactly 60 seconds.");
         }
