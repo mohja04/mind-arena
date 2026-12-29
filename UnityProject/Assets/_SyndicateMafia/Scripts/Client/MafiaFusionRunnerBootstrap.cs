@@ -194,7 +194,9 @@ namespace SyndicateMafia.Client
         {
             if (IsConnected)
             {
-                GUI.Box(new Rect(18, 140, 330, 58), connectionStatus);
+                // The installed Operations Dashboard owns the connected lobby presentation.
+                if (FindObjectOfType<MafiaOperationsDashboard>() == null)
+                    GUI.Box(new Rect(18, 140, 330, 58), connectionStatus);
                 return;
             }
 
