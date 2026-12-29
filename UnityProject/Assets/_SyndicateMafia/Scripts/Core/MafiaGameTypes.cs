@@ -9,6 +9,8 @@ namespace SyndicateMafia.Core
     [Serializable]
     public sealed class MafiaRoomSettings
     {
+        public const int MinimumPlayers = 7;
+        public const int MaximumPlayers = 16;
         public int MaxPlayers = 8;
         public int IndividualTurnSeconds = 60;
         public int GroupDebateSeconds = 60;
@@ -19,8 +21,8 @@ namespace SyndicateMafia.Core
 
         public bool IsValid(out string error)
         {
-            if (MaxPlayers < 6 || MaxPlayers > 16)
-            { error = "Player count must be between 6 and 16."; return false; }
+            if (MaxPlayers < MinimumPlayers || MaxPlayers > MaximumPlayers)
+            { error = "Player count must be between 7 and 16."; return false; }
             if (IndividualTurnSeconds != 60 || GroupDebateSeconds < 15 || GroupDebateSeconds > 180 ||
                 VotingSeconds < 10 || VotingSeconds > 120 || NightSeconds < 10 || NightSeconds > 90)
             { error = "Individual speaking turns must be exactly 60 seconds; other phase durations are outside permitted limits."; return false; }
