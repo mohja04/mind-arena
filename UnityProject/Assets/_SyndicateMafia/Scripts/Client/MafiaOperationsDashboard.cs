@@ -158,7 +158,7 @@ namespace SyndicateMafia.Client
                     bool isReady = player.IsReady;
                     if (isReady) ready++;
                     slotTexts[i].text = "AGENT  " + player.PublicPlayerId.ToString("000");
-                    slotSubtexts[i].text = (player.IsAlive ? "CONNECTED" : "DISCONNECTED") + (isReady ? "  /  READY" : "  /  NOT READY");
+                    slotSubtexts[i].text = (player.IsAlive ? "CONNECTED" : "ELIMINATED") + (isReady ? "  /  READY" : "  /  NOT READY");
                     slotBackgrounds[i].color = isReady ? new Color(0.12f, 0.19f, 0.15f, 1f) : Burgundy;
                 }
             }
