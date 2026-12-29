@@ -144,14 +144,16 @@ namespace SyndicateMafia.Networking
 
         public bool ServerStartMatch()
         {
-            if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Lobby ||
-                settings == null || !settings.IsValid(out _) || alivePlayers.Count < MafiaRoomSettings.MinimumPlayers ||
-                alivePlayers.Count > settings.MaxPlayers) return false;
+            if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Lobby || settings == null)
+                return false;
+
+            int readyCount = 0;
             foreach (int playerId in alivePlayers)
-            {
-                if (!playerObjects.TryGetValue(playerId, out var playerObject) || playerObject == null || !playerObject.IsReady)
-                    return false;
-            }
+                if (playerObjects.TryGetValue(playerId, out var playerObject) && playerObject != null && playerObject.IsReady)
+                    readyCount++;
+
+            if (!settings.CanStartMatch(alivePlayers.Count, readyCount, out _))
+                return false;
             AssignServerRoleDeck();
             GameWinnerValue = 0;
             CurrentPhaseValue = (int)MafiaGamePhase.RoleReveal;
