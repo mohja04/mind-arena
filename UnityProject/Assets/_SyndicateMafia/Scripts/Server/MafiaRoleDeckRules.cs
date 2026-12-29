@@ -39,8 +39,8 @@ namespace SyndicateMafia.Server
 
         private static List<MafiaRole> BuildUnshuffledDeck(int playerCount)
         {
-            if (playerCount < 6 || playerCount > 16)
-                throw new ArgumentOutOfRangeException(nameof(playerCount), "Player count must be between 6 and 16.");
+            if (playerCount < MafiaRoomSettings.MinimumPlayers || playerCount > MafiaRoomSettings.MaximumPlayers)
+                throw new ArgumentOutOfRangeException(nameof(playerCount), "Player count must be between 7 and 16.");
 
             int syndicateCount = playerCount <= 10 ? 2 : playerCount <= 13 ? 3 : 4;
             var deck = new List<MafiaRole>(playerCount) { MafiaRole.Godfather };
