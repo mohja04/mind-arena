@@ -268,12 +268,26 @@ namespace SyndicateMafia.Client
             {
                 if (authority.Object.HasStateAuthority)
                 {
-                    GUI.Label(new Rect(buttonX, buttonY - 18, width - 36, 18), "PLAYERS: " + networkPlayers.Length + " / " + (runnerBootstrap != null ? runnerBootstrap.MaxPlayers : MafiaRoomSettings.MaximumPlayers) + "  •  MINIMUM: " + MafiaRoomSettings.MinimumPlayers, muted);
-                    if (networkPlayers.Length >= MafiaRoomSettings.MinimumPlayers &&
-                        GUI.Button(new Rect(buttonX, buttonY, width - 36, 38), "START MATCH", action))
+                    int readyCount = 0;
+                    foreach (var player in networkPlayers) if (player != null && player.IsReady) readyCount++;
+                    GUI.Label(new Rect(buttonX, buttonY - 18, width - 36, 18), "PLAYERS: " + networkPlayers.Length + " / " + (runnerBootstrap != null ? runnerBootstrap.MaxPlayers : MafiaRoomSettings.MaximumPlayers) + "  •  READY: " + readyCount + "  •  MIN: " + MafiaRoomSettings.MinimumPlayers, muted);
+                    float halfWidth = (width - 44) * 0.5f;
+                    string readyLabel = localPlayer.IsReady ? "CANCEL READY" : "I'M READY";
+                    if (GUI.Button(new Rect(buttonX, buttonY, halfWidth, 38), readyLabel, action))
+                        authority.RPC_SetReady(!localPlayer.IsReady);
+                    bool canStart = networkPlayers.Length >= MafiaRoomSettings.MinimumPlayers && readyCount == networkPlayers.Length;
+                    GUI.enabled = canStart;
+                    if (GUI.Button(new Rect(buttonX + halfWidth + 8, buttonY, halfWidth, 38), "START MATCH", action))
                         authority.ServerStartMatch();
+                    GUI.enabled = true;
                 }
-                else GUI.Label(new Rect(buttonX, buttonY + 8, width - 36, 22), "Waiting for the host to start the match.", muted);
+                else
+                {
+                    string readyText = localPlayer.IsReady ? "YOU ARE READY • WAITING FOR HOST" : "MARK READY TO JOIN THE MATCH";
+                    if (GUI.Button(new Rect(buttonX, buttonY, width - 36, 38), localPlayer.IsReady ? "CANCEL READY" : "I'M READY", action))
+                        authority.RPC_SetReady(!localPlayer.IsReady);
+                    GUI.Label(new Rect(buttonX, buttonY - 18, width - 36, 18), readyText, muted);
+                }
             }
             else if (authority.CurrentPhase == MafiaGamePhase.Voting)
             {
