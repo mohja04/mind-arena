@@ -49,6 +49,7 @@ namespace SyndicateMafia.Editor
 
             ApplyRoomMaterials(felt);
             UpgradeChandelier();
+            BuildBackBarAndWindowDressing();
             UpgradeLighting();
             AddAtmosphereParticles();
             AddPressedTinCeiling();
@@ -285,6 +286,92 @@ namespace SyndicateMafia.Editor
             glass.renderQueue = (int)RenderQueue.Transparent;
             EditorUtility.SetDirty(glass);
             return glass;
+        }
+
+        private static void BuildBackBarAndWindowDressing()
+        {
+            Transform root = FindTransform("THE_SYNDICATE_SPEAKEASY");
+            if(root==null) return;
+            Material mahogany=FindMaterial("Mahogany");
+            Material walnut=FindMaterial("Dark_walnut");
+            Material brass=FindMaterial("Antique_brass");
+            Material leather=FindMaterial("Oxblood_leather");
+            Material mirror=MakeMaterial("BackBar_Smoked_Mirror",new Color(.12f,.17f,.19f),.82f);
+            Material bottleLabel=MakeMaterial("BackBar_Bottle_Label",new Color(.68f,.48f,.22f),.32f);
+            Material[] bottleMaterials = {
+                MakeMaterial("Bottle_Emerald_Glass",new Color(.035f,.17f,.095f),.28f),
+                MakeMaterial("Bottle_Amber_Glass",new Color(.36f,.13f,.025f),.25f),
+                MakeMaterial("Bottle_Black_Glass",new Color(.035f,.045f,.055f),.42f)
+            };
+
+            EnsureCube(root,"BackBar_Main_Counter",new Vector3(-9.55f,.60f,0),new Vector3(1.15f,1.15f,7.25f),mahogany);
+            EnsureCube(root,"BackBar_Counter_Top",new Vector3(-9.48f,1.22f,0),new Vector3(1.42f,.16f,7.5f),walnut);
+            EnsureCube(root,"BackBar_Brass_Front_Rail",new Vector3(-8.96f,.54f,0),new Vector3(.055f,.08f,7.15f),brass);
+            EnsureCube(root,"BackBar_Foot_Rail",new Vector3(-8.78f,.22f,0),new Vector3(.07f,.07f,6.6f),brass);
+            EnsureCube(root,"BackBar_Mirror_Back",new Vector3(-10.78f,3.02f,0),new Vector3(.10f,3.15f,6.8f),walnut);
+            EnsureCube(root,"BackBar_Mirror",new Vector3(-10.71f,3.12f,0),new Vector3(.025f,2.35f,5.85f),mirror);
+            for(int shelf=0;shelf<3;shelf++)
+            {
+                float y=1.95f+shelf*.93f;
+                EnsureCube(root,"BackBar_Shelf_"+shelf,new Vector3(-10.38f,y,0),new Vector3(.58f,.10f,6.35f),mahogany);
+                EnsureCube(root,"BackBar_Shelf_Trim_"+shelf,new Vector3(-10.06f,y+.045f,0),new Vector3(.045f,.07f,6.35f),brass);
+            }
+
+            for(int i=0;i<15;i++)
+            {
+                int row=i/5, column=i%5;
+                Transform bottle=root.Find("BackBar_Bottle_"+i);
+                if(bottle==null) {
+                    GameObject go=new GameObject("BackBar_Bottle_"+i);
+                    go.transform.SetParent(root,false);
+                    bottle=go.transform;
+                }
+                bottle.localPosition=new Vector3(-10.22f,2.03f+row*.93f,-2.48f+column*1.22f);
+                bottle.localRotation=Quaternion.Euler(0,(i%3)*9f,0);
+                bottle.localScale=new Vector3(1.28f,1.35f,1.28f);
+                if(bottle.GetComponent<MeshFilter>()==null) bottle.gameObject.AddComponent<MeshFilter>();
+                if(bottle.GetComponent<MeshRenderer>()==null) bottle.gameObject.AddComponent<MeshRenderer>();
+                ReplaceMesh(bottle,ProceduralMeshGenerator.CreateWhiskeyDecanter());
+                bottle.GetComponent<Renderer>().sharedMaterial=bottleMaterials[i%3];
+                EnsureCube(bottle,"Bottle_Label",new Vector3(.082f,.115f,0),new Vector3(.012f,.085f,.09f),bottleLabel);
+                EnsureCylinder(bottle,"Bottle_Stopper",new Vector3(0,.355f,0),new Vector3(.035f,.035f,.035f),brass);
+            }
+
+            // Four upholstered bar stools and a brass foot ring.
+            for(int i=0;i<4;i++)
+            {
+                float z=-2.65f+i*1.75f;
+                EnsureCylinder(root,"BarStool_Base_"+i,new Vector3(-8.15f,.08f,z),new Vector3(.36f,.10f,.36f),brass);
+                EnsureCylinder(root,"BarStool_Pedestal_"+i,new Vector3(-8.15f,.39f,z),new Vector3(.10f,.58f,.10f),brass);
+                EnsureCylinder(root,"BarStool_Seat_"+i,new Vector3(-8.15f,.73f,z),new Vector3(.46f,.12f,.46f),leather);
+                EnsureCube(root,"BarStool_Back_"+i,new Vector3(-8.15f,1.02f,z-.18f),new Vector3(.46f,.42f,.12f),leather);
+            }
+
+            // Heavy velvet curtains frame the rain-streaked rear windows.
+            float[] curtainXs={-5.18f,-2.82f,2.82f,5.18f};
+            for(int i=0;i<curtainXs.Length;i++)
+            {
+                EnsureCube(root,"Velvet_Window_Drape_"+i,new Vector3(curtainXs[i],3.05f,10.48f),
+                    new Vector3(.48f,2.72f,.18f),leather);
+                EnsureCube(root,"Velvet_Drape_Tieback_"+i,new Vector3(curtainXs[i],2.65f,10.34f),
+                    new Vector3(.54f,.065f,.22f),brass);
+            }
+            EnsureCube(root,"Window_Curtain_Rod",new Vector3(0,4.55f,10.38f),new Vector3(10.8f,.055f,.055f),brass);
+
+            GameObject sign=root.Find("BackWall_Speakeasy_Sign")!=null?root.Find("BackWall_Speakeasy_Sign").gameObject:new GameObject("BackWall_Speakeasy_Sign");
+            sign.transform.SetParent(root,false);
+            sign.transform.localPosition=new Vector3(0,5.15f,10.68f);
+            sign.transform.localRotation=Quaternion.Euler(0,180f,0);
+            TextMesh textMesh=sign.GetComponent<TextMesh>();
+            if(textMesh==null) textMesh=sign.AddComponent<TextMesh>();
+            textMesh.text="THE SYNDICATE";
+            textMesh.anchor=TextAnchor.MiddleCenter;
+            textMesh.alignment=TextAlignment.Center;
+            textMesh.fontSize=96;
+            textMesh.characterSize=.075f;
+            textMesh.color=new Color(.82f,.64f,.34f);
+            textMesh.fontStyle=FontStyle.Bold;
+            EnsureCube(root,"BackWall_Sign_Plaque",new Vector3(0,5.15f,10.82f),new Vector3(4.6f,.68f,.12f),walnut);
         }
 
         private static void UpgradeLighting()
