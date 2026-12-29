@@ -78,7 +78,8 @@ namespace SyndicateMafia.Networking
             MafiaPlayerNetworkObject playerObject)
         {
             if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Lobby ||
-                playerId <= 0 || seatIndex < 0 || seatIndex >= 16 || playerObject == null)
+                playerId <= 0 || seatIndex < 0 || seatIndex >= MafiaRoomSettings.MaximumPlayers || playerObject == null ||
+                settings == null || playerIds.Count >= settings.MaxPlayers)
                 return false;
             if (playerIds.ContainsKey(player) || playerObjects.ContainsKey(playerId) ||
                 seatByPlayer.ContainsValue(seatIndex)) return false;
@@ -132,11 +133,25 @@ namespace SyndicateMafia.Networking
                 settings = value;
         }
 
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void RPC_SetReady(bool ready, RpcInfo info = default)
+        {
+            if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Lobby ||
+                !playerIds.TryGetValue(info.Source, out int playerId) ||
+                !playerObjects.TryGetValue(playerId, out var playerObject) || playerObject == null) return;
+            playerObject.IsReady = ready;
+        }
+
         public bool ServerStartMatch()
         {
             if (!Object.HasStateAuthority || CurrentPhase != MafiaGamePhase.Lobby ||
                 settings == null || !settings.IsValid(out _) || alivePlayers.Count < MafiaRoomSettings.MinimumPlayers ||
                 alivePlayers.Count > settings.MaxPlayers) return false;
+            foreach (int playerId in alivePlayers)
+            {
+                if (!playerObjects.TryGetValue(playerId, out var playerObject) || playerObject == null || !playerObject.IsReady)
+                    return false;
+            }
             AssignServerRoleDeck();
             GameWinnerValue = 0;
             CurrentPhaseValue = (int)MafiaGamePhase.RoleReveal;
