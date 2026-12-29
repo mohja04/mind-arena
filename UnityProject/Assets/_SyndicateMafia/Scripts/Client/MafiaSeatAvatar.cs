@@ -20,6 +20,7 @@ namespace SyndicateMafia.Client
         private MaterialPropertyBlock microphonePropertyBlock;
         private NoirVisualController noirVisual;
         private NoirNameplateUI noirNameplate;
+        private GameObject avatarVisualRoot;
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -30,6 +31,8 @@ namespace SyndicateMafia.Client
             PlayerId = playerId;
             SeatIndex = seatIndex;
             DisplayName = displayName;
+            Transform visual = transform.Find("MobsterAvatar");
+            avatarVisualRoot = visual != null ? visual.gameObject : null;
             selectionGlow = glow;
             fedoraRoot = fedora;
             eliminatedHood = hood;
@@ -37,6 +40,18 @@ namespace SyndicateMafia.Client
             SetSelected(false);
             SetMicrophoneOpen(false);
             SetEliminated(false);
+        }
+
+        /// <summary>Hides only the current POV character on this client, never in the shared scene asset.</summary>
+        public void SetLocalFirstPerson(bool hideAvatar)
+        {
+            if (avatarVisualRoot == null)
+            {
+                Transform visual = transform.Find("MobsterAvatar");
+                if (visual != null) avatarVisualRoot = visual.gameObject;
+            }
+            if (avatarVisualRoot != null && avatarVisualRoot.activeSelf == hideAvatar)
+                avatarVisualRoot.SetActive(!hideAvatar);
         }
 
         public void SetSelected(bool selected)
