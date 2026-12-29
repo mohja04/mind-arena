@@ -1,6 +1,6 @@
 # The Syndicate — Product Redesign V1
 
-Status: approved direction for implementation planning
+Status: approved direction; first lobby-capacity and readiness enforcement pass committed
 Working branch: `unity-mafia-noir-modernization`
 Engine: Unity 2022.3 LTS (keep the existing project and Fusion foundations)
 
@@ -14,10 +14,19 @@ Engine: Unity 2022.3 LTS (keep the existing project and Fusion foundations)
 - Minimum players to start a match: 7.
 - Maximum room capacity: 16 connected participants.
 - Lobby must support a variable player count from 7 through 16. Show all 16 slots consistently; unused slots remain visibly available.
-- Match start is disabled until at least 7 eligible players are present and ready. The host cannot bypass server-side validation.
+- Match start is disabled until at least 7 eligible players are present and every connected player is ready. The host cannot bypass server-side validation.
 - Role composition must scale with the actual match size (7–16), using server-owned match configuration and tested role-balance presets. Do not hard-code a 12-player-only role list. Keep role counts configurable and validate that every player receives exactly one valid role.
-- Enforce minimum/maximum and readiness on Fusion State Authority/server admission, not only by hiding or disabling UI buttons.
+- Enforce minimum/maximum and readiness on Fusion State Authority/server admission, not only by hiding or disabling UI buttons. (First pass implemented in the current branch; see implementation status below.)
 - No paid-player threshold or payment gate is part of this approved design. Do not implement purchases, entitlements, or payment SDKs as part of this scope.
+
+## Implementation status — first pass
+- Shared room settings now define a 7-player minimum and 16-player maximum.
+- Role-deck generation rejects match sizes outside 7–16.
+- Fusion State Authority rejects registrations beyond configured room capacity, accepts ready-state requests only during Lobby, and refuses to start unless 7–16 players are connected and every connected player is ready.
+- Player readiness is replicated as public lobby state; the existing Fusion HUD exposes Ready/Cancel Ready and a host Start Match gate.
+- Editor smoke tests now cover role decks for 7–16 players, invalid six-player rooms, and lobby start validation for 6, 7 and 16 players, including the not-all-ready case.
+- This is a first networking/rules pass, not the new full-screen Operations Dashboard. The old HUD and existing scene presentation remain in place pending the UI milestone.
+- Unity Editor compilation, EditMode execution and multi-client tests have not yet been run in this environment. Fusion-only code still requires the Photon Fusion SDK and `PHOTON_FUSION` scripting define.
 
 ## Core screen map
 1. Operations Home: Play, Create Room, Join Room, Profile, Settings. Store/monetization is out of scope unless requested later.
