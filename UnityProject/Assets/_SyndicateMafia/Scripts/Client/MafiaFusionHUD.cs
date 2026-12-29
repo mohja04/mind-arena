@@ -145,6 +145,11 @@ namespace SyndicateMafia.Client
             foreach (var view in seatViews)
             {
                 if (view == null) continue;
+                bool firstPersonSeat =
+                    (authority.CurrentPhase == MafiaGamePhase.RoleReveal && view.SeatIndex == localPlayer.PublicSeatIndex) ||
+                    (authority.CurrentPhase == MafiaGamePhase.IndividualTurns && view.PlayerId == authority.ActiveSpeakerPlayerId);
+                view.SetLocalFirstPerson(firstPersonSeat);
+
                 bool open = false;
                 if (view.IsAlive)
                 {
