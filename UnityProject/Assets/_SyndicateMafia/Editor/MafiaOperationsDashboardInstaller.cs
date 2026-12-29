@@ -35,6 +35,10 @@ namespace SyndicateMafia.EditorTools
                 var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
                 Undo.RegisterCreatedObjectUndo(eventSystem, "Create Dashboard EventSystem");
             }
+            else if (EventSystem.current.GetComponent<BaseInputModule>() == null)
+            {
+                Undo.AddComponent<StandaloneInputModule>(EventSystem.current.gameObject);
+            }
             Selection.activeGameObject = root;
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             Debug.Log("Syndicate Mafia: 16-slot Noir Luxury Operations Dashboard installed. Save the active scene.");
