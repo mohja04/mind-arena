@@ -124,7 +124,6 @@ namespace SyndicateMafia.Editor
             Material tie = CreateTintedVariant("Tie_Seat_" + index.ToString("00"),MakeMaterial("Burgundy_Silk_Tie",new Color(.25f,.025f,.045f),.25f),tiePalette[index % tiePalette.Length]);
             Material hair = MakeMaterial("Noir_Hair",new Color(.018f,.014f,.013f),.05f);
             Material brass = FindMaterial("Antique_brass");
-            Material shirt = FindMaterial("Ivory_Dress_Shirt");
 
             Transform body = avatar.Find("Mobster_Body");
             if (body != null && body.GetComponent<Renderer>() != null)
@@ -172,7 +171,7 @@ namespace SyndicateMafia.Editor
             EnsureCube(avatar,"Mouth_Line",new Vector3(0,2.105f,.385f),new Vector3(.105f,.014f,.018f),hair);
 
             for(int b=0;b<4;b++)
-                EnsureSphere(avatar,"Shirt_Button_"+b,new Vector3(0,1.78f-b*.085f,.414f),new Vector3(.025f,.025f,.018f),brass);
+                EnsureSphere(avatar,"Shirt_Button_"+b,new Vector3(.12f,1.78f-b*.085f,.414f),new Vector3(.025f,.025f,.018f),brass);
             EnsureCube(avatar,"Silk_Pocket_Square",new Vector3(-.255f,1.82f,.385f),new Vector3(.12f,.075f,.035f),tie);
             EnsureCube(avatar,"Vest_Front",new Vector3(0,1.49f,.375f),new Vector3(.34f,.48f,.035f),tie);
 
