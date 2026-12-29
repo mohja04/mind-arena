@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
 using SyndicateMafia.Client;
 
 namespace SyndicateMafia.EditorTools
@@ -29,6 +30,11 @@ namespace SyndicateMafia.EditorTools
             var root = new GameObject("SYNDICATE_OPERATIONS_DASHBOARD");
             Undo.RegisterCreatedObjectUndo(root, "Install Syndicate Operations Dashboard");
             Undo.AddComponent<MafiaOperationsDashboard>(root);
+            if (EventSystem.current == null)
+            {
+                var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+                Undo.RegisterCreatedObjectUndo(eventSystem, "Create Dashboard EventSystem");
+            }
             Selection.activeGameObject = root;
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             Debug.Log("Syndicate Mafia: 16-slot Noir Luxury Operations Dashboard installed. Save the active scene.");
