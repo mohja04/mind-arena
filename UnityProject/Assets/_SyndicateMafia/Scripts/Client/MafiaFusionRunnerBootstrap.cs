@@ -21,7 +21,7 @@ namespace SyndicateMafia.Client
         [SerializeField] private NetworkObject authorityPrefab;
         [SerializeField] private NetworkObject playerPrefab;
         [SerializeField] private string roomName = "NOIR-1930";
-        [SerializeField, Range(6, 16)] private int maxPlayers = 16;
+        [SerializeField, Range(7, 16)] private int maxPlayers = 16;
 
         private NetworkRunner runner;
         private NetworkObject authorityObject;
@@ -203,7 +203,7 @@ namespace SyndicateMafia.Client
             roomName = GUI.TextField(new Rect(130, 174, 218, 26), roomName);
             GUI.Label(new Rect(34, 206, 100, 24), "MAX PLAYERS");
             string countText = GUI.TextField(new Rect(130, 206, 218, 26), maxPlayers.ToString());
-            if (int.TryParse(countText, out int parsedCount)) maxPlayers = Mathf.Clamp(parsedCount, 6, 16);
+            if (int.TryParse(countText, out int parsedCount)) maxPlayers = Mathf.Clamp(parsedCount, MafiaRoomSettings.MinimumPlayers, MafiaRoomSettings.MaximumPlayers);
             if (GUI.Button(new Rect(34, 244, 148, 38), "CREATE ROOM"))
                 StartHost();
             if (GUI.Button(new Rect(198, 244, 150, 38), "JOIN ROOM"))
