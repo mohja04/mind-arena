@@ -27,6 +27,7 @@ namespace SyndicateMafia.Editor
             NoirMaterialTextureGenerator.Apply("Oxblood_leather", "Oxblood_Tufted_Leather", 3, Color.white);
             NoirMaterialTextureGenerator.Apply("Midnight_suit", "Midnight_Pinstripe_Wool", 2, Color.white);
             NoirMaterialTextureGenerator.Apply("Antique_brass", "Aged_ArtDeco_Brass", 4, Color.white);
+            NoirMaterialTextureGenerator.Apply("Persian_rug", "Persian_Rug_Woven_Medallion", 5, Color.white);
             Material felt = NoirMaterialTextureGenerator.CreateFeltMaterial();
 
             GameObject[] roots = SceneManager.GetActiveScene().GetRootGameObjects();
@@ -216,8 +217,8 @@ namespace SyndicateMafia.Editor
             Transform table = FindTransform("Table_Inlay");
             if (table != null && table.GetComponent<Renderer>() != null)
                 table.GetComponent<Renderer>().sharedMaterial = felt;
-            SetMaterial("Persian_Rug_Base", FindMaterial("Oxblood_leather"));
-            SetMaterial("Rug_Center_Field", FindMaterial("Oxblood_leather"));
+            SetMaterial("Persian_Rug_Base", FindMaterial("Persian_rug"));
+            SetMaterial("Rug_Center_Field", FindMaterial("Persian_rug"));
             SetMaterial("Table_Gold_Rim", FindMaterial("Antique_brass"));
             SetMaterial("Chandelier_Ring_Outer", FindMaterial("Antique_brass"));
             SetMaterial("Chandelier_Ring_Inner", FindMaterial("Dark_walnut"));
