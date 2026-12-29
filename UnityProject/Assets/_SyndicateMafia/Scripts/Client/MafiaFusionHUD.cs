@@ -268,8 +268,8 @@ namespace SyndicateMafia.Client
             {
                 if (authority.Object.HasStateAuthority)
                 {
-                    GUI.Label(new Rect(buttonX, buttonY - 18, width - 36, 18), "Players connected: " + networkPlayers.Length + " / " + (runnerBootstrap != null ? runnerBootstrap.MaxPlayers : 16), muted);
-                    if (networkPlayers.Length >= 6 &&
+                    GUI.Label(new Rect(buttonX, buttonY - 18, width - 36, 18), "PLAYERS: " + networkPlayers.Length + " / " + (runnerBootstrap != null ? runnerBootstrap.MaxPlayers : MafiaRoomSettings.MaximumPlayers) + "  •  MINIMUM: " + MafiaRoomSettings.MinimumPlayers, muted);
+                    if (networkPlayers.Length >= MafiaRoomSettings.MinimumPlayers &&
                         GUI.Button(new Rect(buttonX, buttonY, width - 36, 38), "START MATCH", action))
                         authority.ServerStartMatch();
                 }
