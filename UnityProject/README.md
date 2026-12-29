@@ -117,3 +117,15 @@ The pass now includes:
 - The scene pass is repeatable: existing accessory objects and texture/mesh assets are reused rather than duplicated.
 
 **Important verification boundary:** these are committed Unity Editor scripts and procedural asset-generation steps. They have not been executed in your local Unity Editor in this environment. Open with Unity 2022.3.62f1, let scripts compile, run the new menu once, inspect the Console, then press Play. Photon Fusion and Agora remain separate integration gates described above; the local scene preview is not online multiplayer or voice transmission.
+
+## Realism and gameplay polish pass — latest update
+The latest branch also includes a second refinement pass:
+- All sixteen seats now render their own avatar in the shared cinematic overview. The previous scene-builder exception that hid seat 00 has been removed; this matters because the camera opens on the wide-table anchor rather than a per-player first-person camera.
+- Player silhouettes now receive seat-specific suit and skin material variants, varied tie/fedora accents, facial details, selected moustaches/glasses, shirt buttons, pocket squares and occasional cigars. Re-running the art pass reuses named objects/material assets.
+- The rug now uses a dedicated woven Persian medallion/border texture rather than reusing the tufted leather material.
+- Syndicate night microphone indicators now use the private teammate identity set delivered to Syndicate clients. The HUD keeps those owner-only identities through its one-second roster refresh instead of accidentally clearing them.
+- Public vote totals remain hidden while ballots are open. The host publishes aggregate totals only after all living players have voted or the voting timer closes.
+
+The gameplay changes improve privacy and consistency, but the Fusion host remains a host-authoritative playtest foundation—not a hardened dedicated server. Agora voice enforcement, authentication, reconnect/host migration, and actual multi-client tests are still outstanding.
+
+**Validation:** source changes are committed and basic text-structure checks can be performed, but the current branch has not been compiled or played inside Unity 2022.3.62f1 in this environment. Run the Unity Editor menus and inspect Console/Play Mode before treating this build as tested.
