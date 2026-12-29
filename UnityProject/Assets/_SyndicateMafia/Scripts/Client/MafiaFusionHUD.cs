@@ -139,10 +139,9 @@ namespace SyndicateMafia.Client
                             open = true;
                             break;
                         case MafiaGamePhase.Night:
-                            open = localPlayer.HasPrivateRole &&
-                                (localPlayer.PrivateRole == MafiaRole.Mafia ||
-                                 localPlayer.PrivateRole == MafiaRole.Godfather) &&
-                                view.PlayerId == localPlayer.PublicPlayerId;
+                            // Syndicate identities are owner-targeted. Only Syndicate clients
+                            // receive this set, so their night microphone lamps remain private.
+                            open = syndicatePlayerIds.Contains(view.PlayerId);
                             break;
                     }
                 }
@@ -220,15 +219,15 @@ namespace SyndicateMafia.Client
             string role = localPlayer.HasPrivateRole ? localPlayer.PrivateRole.ToString().ToUpperInvariant() : "ASSIGNING ROLE";
             GUI.Label(new Rect(x + 18, y + 42, width - 36, 22), "YOUR ROLE  •  " + role, body);
             string selected = selectedPlayerId > 0 ? "Selected seat: " + selectedPlayerId : "Click a seated character to select a target.";
-            if (authority.CurrentPhase == MafiaGamePhase.Voting && selectedPlayerId > 0)
+            if (authority.CurrentPhase == MafiaGamePhase.Voting && authority.VotingClosed && selectedPlayerId > 0)
             {
                 var selectedSeat = FindSeatByPlayerId(selectedPlayerId);
-                if (selectedSeat != null) selected += "  •  tally: " + authority.GetPublicVoteTally(selectedSeat.SeatIndex);
+                if (selectedSeat != null) selected += "  •  final tally: " + authority.GetPublicVoteTally(selectedSeat.SeatIndex);
             }
             GUI.Label(new Rect(x + 18, y + 68, width - 36, 20), selected, muted);
             string subStatus = authority.CurrentPhase == MafiaGamePhase.Voting
-                ? "SKIP VOTES: " + authority.SkipVoteTally
-                : (privateInvestigationMessage.Length > 0 ? privateInvestigationMessage : "MIC LAMPS SHOW POLICY ONLY • AGORA NOT CONNECTED");
+                ? (authority.VotingClosed ? "FINAL SKIP VOTES: " + authority.SkipVoteTally : "BALLOTS SEALED • TOTALS REVEAL WHEN VOTING CLOSES")
+                : (privateInvestigationMessage.Length > 0 ? privateInvestigationMessage : "MIC POLICY ONLY • AGORA NOT CONNECTED");
             GUI.Label(new Rect(x + 18, y + 86, width - 36, 16), subStatus, muted);
 
             float buttonX = x + 18;
@@ -255,11 +254,16 @@ namespace SyndicateMafia.Client
             }
             else if (authority.CurrentPhase == MafiaGamePhase.Voting)
             {
-                if (selectedPlayerId > 0 &&
-                    GUI.Button(new Rect(buttonX, buttonY, (width - 48) * 0.66f, 38), "CAST VOTE", action))
-                    authority.RPC_CastVote(selectedPlayerId);
-                if (GUI.Button(new Rect(buttonX + (width - 48) * 0.68f, buttonY, (width - 48) * 0.32f, 38), "SKIP", action))
-                    authority.RPC_CastVote(-2);
+                if (authority.VotingClosed)
+                    GUI.Label(new Rect(buttonX, buttonY + 8, width - 36, 22), "BALLOT CLOSED • FINAL RESULTS", muted);
+                else
+                {
+                    if (selectedPlayerId > 0 &&
+                        GUI.Button(new Rect(buttonX, buttonY, (width - 48) * 0.66f, 38), "CAST VOTE", action))
+                        authority.RPC_CastVote(selectedPlayerId);
+                    if (GUI.Button(new Rect(buttonX + (width - 48) * 0.68f, buttonY, (width - 48) * 0.32f, 38), "SKIP", action))
+                        authority.RPC_CastVote(-2);
+                }
             }
             else if (authority.CurrentPhase == MafiaGamePhase.IndividualTurns)
             {
