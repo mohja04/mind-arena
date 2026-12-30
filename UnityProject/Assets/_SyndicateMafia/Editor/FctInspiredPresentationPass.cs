@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using SyndicateMafia.Client;
 using SyndicateMafia.Presentation;
 
 namespace SyndicateMafia.Editor
