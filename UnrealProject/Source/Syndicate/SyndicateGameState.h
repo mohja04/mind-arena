@@ -23,6 +23,9 @@ public:
     UPROPERTY(Replicated, BlueprintReadOnly, Category="Syndicate|Match")
     float SpeakingSecondsRemaining = 0.0f;
 
+    UPROPERTY(Replicated, BlueprintReadOnly, Category="Syndicate|Match")
+    int32 ConnectedPlayers = 0;
+
     UPROPERTY(Replicated, BlueprintReadOnly, Category="Syndicate|Voting")
     int32 VotesCast = 0;
 
