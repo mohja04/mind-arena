@@ -16,6 +16,60 @@ ASyndicateGameMode::ASyndicateGameMode()
 void ASyndicateGameMode::BeginPlay()
 {
     Super::BeginPlay();
+    RefreshLobbyPlayerCount();
+}
+
+void ASyndicateGameMode::PostLogin(APlayerController* NewPlayer)
+{
+    Super::PostLogin(NewPlayer);
+    if (!HasAuthority() || !NewPlayer) return;
+
+    TArray<bool> Occupied;
+    Occupied.Init(false, SyndicateRules::MaxPlayers);
+    for (APlayerState* BaseState : GameState->PlayerArray)
+    {
+        if (ASyndicatePlayerState* State = Cast<ASyndicatePlayerState>(BaseState))
+        {
+            if (State != NewPlayer->PlayerState && Occupied.IsValidIndex(State->SeatIndex))
+                Occupied[State->SeatIndex] = true;
+        }
+    }
+
+    int32 FreeSeat = INDEX_NONE;
+    for (int32 Seat = 0; Seat < Occupied.Num(); ++Seat)
+    {
+        if (!Occupied[Seat]) { FreeSeat = Seat; break; }
+    }
+
+    if (FreeSeat == INDEX_NONE)
+    {
+        NewPlayer->ClientReturnToMainMenuWithTextReason(
+            FText::FromString(TEXT("This room is full. Maximum 16 players.")));
+        return;
+    }
+
+    if (ASyndicatePlayerState* State = NewPlayer->GetPlayerState<ASyndicatePlayerState>())
+    {
+        State->SeatIndex = FreeSeat;
+        State->bAlive = true;
+        State->ForceNetUpdate();
+    }
+    RefreshLobbyPlayerCount();
+}
+
+void ASyndicateGameMode::Logout(AController* Exiting)
+{
+    Super::Logout(Exiting);
+    RefreshLobbyPlayerCount();
+}
+
+void ASyndicateGameMode::RefreshLobbyPlayerCount()
+{
+    if (ASyndicateGameState* GS = GetGameState<ASyndicateGameState>())
+    {
+        GS->ConnectedPlayers = GameState ? GameState->PlayerArray.Num() : 0;
+        GS->ForceNetUpdate();
+    }
 }
 
 bool ASyndicateGameMode::CanStartMatch(int32 ConnectedPlayers) const
@@ -27,16 +81,12 @@ bool ASyndicateGameMode::CanStartMatch(int32 ConnectedPlayers) const
 bool ASyndicateGameMode::StartMatchWithCurrentPlayers()
 {
     if (!HasAuthority()) return false;
-
     TArray<ASyndicatePlayerState*> Players;
     for (APlayerState* BaseState : GameState->PlayerArray)
     {
         if (ASyndicatePlayerState* Player = Cast<ASyndicatePlayerState>(BaseState))
-        {
             if (Player->GetPlayerController()) Players.Add(Player);
-        }
     }
-
     if (!CanStartMatch(Players.Num()) || !AssignRoles(Players)) return false;
 
     Votes.Reset();
@@ -58,9 +108,7 @@ bool ASyndicateGameMode::AssignRoles(const TArray<ASyndicatePlayerState*>& Playe
 
     TArray<ASyndicatePlayerState*> Shuffled = Players;
     for (int32 Index = Shuffled.Num() - 1; Index > 0; --Index)
-    {
         Shuffled.Swap(Index, FMath::RandRange(0, Index));
-    }
 
     TArray<ESyndicateRole> Roles;
     const int32 MafiaTeamSize = FMath::Max(2, FMath::CeilToInt(Players.Num() / 4.0f));
@@ -79,6 +127,27 @@ bool ASyndicateGameMode::AssignRoles(const TArray<ASyndicatePlayerState*>& Playe
     return true;
 }
 
+void ASyndicateGameMode::BeginNightPhase()
+{
+    if (!HasAuthority()) return;
+    NightActions.Reset();
+    if (ASyndicateGameState* GS = GetGameState<ASyndicateGameState>())
+    {
+        GS->Phase = ESyndicateRoundPhase::Night;
+        GS->ForceNetUpdate();
+    }
+}
+
+void ASyndicateGameMode::BeginDayDiscussion()
+{
+    if (!HasAuthority()) return;
+    if (ASyndicateGameState* GS = GetGameState<ASyndicateGameState>())
+    {
+        GS->Phase = ESyndicateRoundPhase::DayDiscussion;
+        GS->ForceNetUpdate();
+    }
+}
+
 void ASyndicateGameMode::StartSpeakingTurn(int32 SpeakingPlayerSeat)
 {
     if (!HasAuthority() || !GetWorld()) return;
@@ -87,7 +156,6 @@ void ASyndicateGameMode::StartSpeakingTurn(int32 SpeakingPlayerSeat)
     GetWorldTimerManager().ClearTimer(SpeakingTimerHandle);
     GetWorldTimerManager().SetTimer(SpeakingTimerHandle, this,
         &ASyndicateGameMode::TickSpeakingTimer, 1.0f, true);
-
     if (ASyndicateGameState* GS = GetGameState<ASyndicateGameState>())
     {
         GS->CurrentSpeakingSeat = CurrentSpeakingSeat;
@@ -127,10 +195,8 @@ bool ASyndicateGameMode::SubmitVote(ASyndicatePlayerState* Voter, ASyndicatePlay
 {
     if (!HasAuthority() || !Voter || !Target || !Voter->bAlive || !Target->bAlive || Voter == Target)
         return false;
-
     ASyndicateGameState* GS = GetGameState<ASyndicateGameState>();
     if (!GS || GS->Phase != ESyndicateRoundPhase::Voting || Votes.Contains(Voter)) return false;
-
     Votes.Add(Voter, Target);
     GS->VotesCast = Votes.Num();
     GS->ForceNetUpdate();
@@ -156,32 +222,23 @@ void ASyndicateGameMode::ResolveVoting()
     if (!HasAuthority()) return;
     TMap<ASyndicatePlayerState*, int32> Counts;
     for (const TPair<ASyndicatePlayerState*, ASyndicatePlayerState*>& Vote : Votes)
-    {
         if (IsValid(Vote.Key) && Vote.Key->bAlive && IsValid(Vote.Value) && Vote.Value->bAlive)
             Counts.FindOrAdd(Vote.Value)++;
-    }
 
     int32 HighestVotes = 0;
     ASyndicatePlayerState* Candidate = nullptr;
     bool bTie = false;
     for (const TPair<ASyndicatePlayerState*, int32>& Entry : Counts)
     {
-        if (Entry.Value > HighestVotes)
-        {
-            HighestVotes = Entry.Value;
-            Candidate = Entry.Key;
-            bTie = false;
-        }
+        if (Entry.Value > HighestVotes) { HighestVotes = Entry.Value; Candidate = Entry.Key; bTie = false; }
         else if (Entry.Value == HighestVotes) bTie = true;
     }
-
     if (bTie || HighestVotes == 0) Candidate = nullptr;
     else Candidate->bAlive = false;
 
     Votes.Reset();
     OnVotingResolved(Candidate, bTie);
     UpdateWinState();
-
     if (ASyndicateGameState* GS = GetGameState<ASyndicateGameState>())
     {
         if (GS->Phase != ESyndicateRoundPhase::MatchFinished)
@@ -199,13 +256,10 @@ bool ASyndicateGameMode::SubmitNightAction(ASyndicatePlayerState* Actor, ASyndic
     if (!HasAuthority() || !Actor || !Target || !Actor->bAlive || !Target->bAlive) return false;
     ASyndicateGameState* GS = GetGameState<ASyndicateGameState>();
     if (!GS || GS->Phase != ESyndicateRoundPhase::Night) return false;
-
     const bool bAllowedRole = Actor->Role == ESyndicateRole::Godfather ||
         Actor->Role == ESyndicateRole::Mafia || Actor->Role == ESyndicateRole::Doctor ||
         Actor->Role == ESyndicateRole::Detective;
-    if (!bAllowedRole) return false;
-    if (Actor->Role != ESyndicateRole::Doctor && Actor == Target) return false;
-
+    if (!bAllowedRole || (Actor->Role != ESyndicateRole::Doctor && Actor == Target)) return false;
     NightActions.Add(Actor, Target);
     return true;
 }
@@ -216,16 +270,13 @@ void ASyndicateGameMode::ResolveNight()
     ASyndicateGameState* GS = GetGameState<ASyndicateGameState>();
     if (!GS || GS->Phase != ESyndicateRoundPhase::Night) return;
 
-    ASyndicatePlayerState* MafiaTarget = nullptr;
     ASyndicatePlayerState* DoctorTarget = nullptr;
     TMap<ASyndicatePlayerState*, int32> MafiaVotes;
-
     for (const TPair<ASyndicatePlayerState*, ASyndicatePlayerState*>& Action : NightActions)
     {
         ASyndicatePlayerState* Actor = Action.Key;
         ASyndicatePlayerState* Target = Action.Value;
         if (!IsValid(Actor) || !Actor->bAlive || !IsValid(Target) || !Target->bAlive) continue;
-
         if (Actor->Role == ESyndicateRole::Godfather || Actor->Role == ESyndicateRole::Mafia)
             MafiaVotes.FindOrAdd(Target)++;
         else if (Actor->Role == ESyndicateRole::Doctor)
@@ -233,24 +284,17 @@ void ASyndicateGameMode::ResolveNight()
         else if (Actor->Role == ESyndicateRole::Detective)
         {
             if (ASyndicatePlayerController* PC = Cast<ASyndicatePlayerController>(Actor->GetPlayerController()))
-            {
-                const bool bIsMafia = Target->Role == ESyndicateRole::Mafia ||
-                    Target->Role == ESyndicateRole::Godfather;
-                PC->ClientReceiveInvestigationResult(bIsMafia);
-            }
+                PC->ClientReceiveInvestigationResult(Target->Role == ESyndicateRole::Mafia ||
+                    Target->Role == ESyndicateRole::Godfather);
         }
     }
 
     int32 Highest = 0;
     bool bTie = false;
+    ASyndicatePlayerState* MafiaTarget = nullptr;
     for (const TPair<ASyndicatePlayerState*, int32>& Entry : MafiaVotes)
     {
-        if (Entry.Value > Highest)
-        {
-            Highest = Entry.Value;
-            MafiaTarget = Entry.Key;
-            bTie = false;
-        }
+        if (Entry.Value > Highest) { Highest = Entry.Value; MafiaTarget = Entry.Key; bTie = false; }
         else if (Entry.Value == Highest) bTie = true;
     }
     if (bTie) MafiaTarget = nullptr;
@@ -266,7 +310,6 @@ void ASyndicateGameMode::ResolveNight()
     NightActions.Reset();
     OnNightResolved(Eliminated);
     UpdateWinState();
-
     if (GS->Phase != ESyndicateRoundPhase::MatchFinished)
     {
         GS->Phase = ESyndicateRoundPhase::DayDiscussion;
@@ -286,7 +329,6 @@ void ASyndicateGameMode::UpdateWinState()
             ++LivingMafia;
         else ++LivingOthers;
     }
-
     if (ASyndicateGameState* GS = GetGameState<ASyndicateGameState>())
     {
         if (LivingMafia == 0 || LivingMafia >= LivingOthers)
