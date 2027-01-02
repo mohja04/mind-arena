@@ -8,5 +8,6 @@ void ASyndicateGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME(ASyndicateGameState, RoundNumber);
     DOREPLIFETIME(ASyndicateGameState, CurrentSpeakingSeat);
     DOREPLIFETIME(ASyndicateGameState, SpeakingSecondsRemaining);
+    DOREPLIFETIME(ASyndicateGameState, ConnectedPlayers);
     DOREPLIFETIME(ASyndicateGameState, VotesCast);
 }
