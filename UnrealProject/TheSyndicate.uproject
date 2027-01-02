@@ -1,0 +1,18 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.0",
+  "Category": "Games",
+  "Description": "THE SYNDICATE - realistic online multiplayer Mafia game for Android and iOS.",
+  "Modules": [
+    {
+      "Name": "Syndicate",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "TargetPlatforms": [
+    "Android",
+    "IOS",
+    "Win64"
+  ]
+}
