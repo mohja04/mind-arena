@@ -65,4 +65,31 @@ void ASyndicateGameMode::EndSpeakingTurn()
     CurrentSpeakingSeat = INDEX_NONE;
     SpeakingTimeRemaining = SyndicateRules::SpeakingDurationSeconds;
     // Blueprint/server flow advances to the next eligible living player.
+}bool ASyndicateGameMode::SubmitVote(ASyndicatePlayerState* Voter, ASyndicatePlayerState* Target)
+{
+    if (!HasAuthority() || !Voter || !Target || !Voter->bAlive || !Target->bAlive || Voter == Target)
+    {
+        return false;
+    }
+
+    if (ASyndicateGameState* GS = GetGameState<ASyndicateGameState>())
+    {
+        if (GS->Phase != ESyndicateRoundPhase::Voting)
+        {
+            return false;
+        }
+    }
+    else
+    {
+        return false;
+    }
+
+    Votes.Add(Voter, Target);
+    if (ASyndicateGameState* GS = GetGameState<ASyndicateGameState>())
+    {
+        GS->VotesCast = Votes.Num();
+        GS->ForceNetUpdate();
+    }
+    return true;
 }
+
