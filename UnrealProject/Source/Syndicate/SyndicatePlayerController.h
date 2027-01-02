@@ -17,4 +17,13 @@ public:
 
     UFUNCTION(Server, Reliable)
     void ServerCastVote(ASyndicatePlayerState* Target);
+
+    UFUNCTION(BlueprintCallable, Category="Syndicate|Night")
+    void SubmitNightAction(ASyndicatePlayerState* Target);
+
+    UFUNCTION(Server, Reliable)
+    void ServerSubmitNightAction(ASyndicatePlayerState* Target);
+
+    UFUNCTION(Client, Reliable)
+    void ClientReceiveInvestigationResult(bool bTargetIsMafia);
 };
