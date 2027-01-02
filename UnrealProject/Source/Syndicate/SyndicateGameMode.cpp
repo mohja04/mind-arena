@@ -196,7 +196,8 @@ bool ASyndicateGameMode::SubmitVote(ASyndicatePlayerState* Voter, ASyndicatePlay
     if (!HasAuthority() || !Voter || !Target || !Voter->bAlive || !Target->bAlive || Voter == Target)
         return false;
     ASyndicateGameState* GS = GetGameState<ASyndicateGameState>();
-    if (!GS || GS->Phase != ESyndicateRoundPhase::Voting || Votes.Contains(Voter)) return false;
+    if (!GS || GS->Phase != ESyndicateRoundPhase::Voting || Votes.Contains(Voter) ||
+        !GS->PlayerArray.Contains(Voter) || !GS->PlayerArray.Contains(Target)) return false;
     Votes.Add(Voter, Target);
     GS->VotesCast = Votes.Num();
     GS->ForceNetUpdate();
@@ -255,7 +256,8 @@ bool ASyndicateGameMode::SubmitNightAction(ASyndicatePlayerState* Actor, ASyndic
 {
     if (!HasAuthority() || !Actor || !Target || !Actor->bAlive || !Target->bAlive) return false;
     ASyndicateGameState* GS = GetGameState<ASyndicateGameState>();
-    if (!GS || GS->Phase != ESyndicateRoundPhase::Night) return false;
+    if (!GS || GS->Phase != ESyndicateRoundPhase::Night ||
+        !GS->PlayerArray.Contains(Actor) || !GS->PlayerArray.Contains(Target)) return false;
     const bool bAllowedRole = Actor->Role == ESyndicateRole::Godfather ||
         Actor->Role == ESyndicateRole::Mafia || Actor->Role == ESyndicateRole::Doctor ||
         Actor->Role == ESyndicateRole::Detective;
