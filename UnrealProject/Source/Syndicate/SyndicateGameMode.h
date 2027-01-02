@@ -15,11 +15,20 @@ class SYNDICATE_API ASyndicateGameMode : public AGameModeBase
 public:
     ASyndicateGameMode();
 
+    virtual void PostLogin(APlayerController* NewPlayer) override;
+    virtual void Logout(AController* Exiting) override;
+
     UFUNCTION(BlueprintCallable, Category="Syndicate|Match")
     bool CanStartMatch(int32 ConnectedPlayers) const;
 
     UFUNCTION(BlueprintCallable, Category="Syndicate|Match")
     bool StartMatchWithCurrentPlayers();
+
+    UFUNCTION(BlueprintCallable, Category="Syndicate|Match")
+    void BeginNightPhase();
+
+    UFUNCTION(BlueprintCallable, Category="Syndicate|Match")
+    void BeginDayDiscussion();
 
     UFUNCTION(BlueprintCallable, Category="Syndicate|Match")
     void StartSpeakingTurn(int32 SpeakingPlayerSeat);
@@ -28,7 +37,6 @@ public:
     void EndSpeakingTurn();
 
     bool SubmitVote(ASyndicatePlayerState* Voter, ASyndicatePlayerState* Target);
-
     bool SubmitNightAction(ASyndicatePlayerState* Actor, ASyndicatePlayerState* Target);
 
     UFUNCTION(BlueprintCallable, Category="Syndicate|Voting")
@@ -62,4 +70,5 @@ private:
     void TickSpeakingTimer();
     bool AssignRoles(const TArray<ASyndicatePlayerState*>& Players);
     void UpdateWinState();
+    void RefreshLobbyPlayerCount();
 };
