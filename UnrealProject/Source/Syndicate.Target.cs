@@ -1,5 +1,4 @@
 using UnrealBuildTool;
-using System.Collections.Generic;
 
 public class SyndicateTarget : TargetRules
 {
@@ -7,7 +6,6 @@ public class SyndicateTarget : TargetRules
     {
         Type = TargetType.Game;
         DefaultBuildSettings = BuildSettingsVersion.V5;
-        IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_3;
         ExtraModuleNames.Add("Syndicate");
     }
 }
